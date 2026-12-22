@@ -1,0 +1,142 @@
+# Dock Data · 视频指标观测台（课程版）
+
+一个围绕“视频指标数据中台”的完整前后端课程项目：NestJS + SQLite + Vue 3 + Vite，支持 **mock 先行 / real 切换**，有可交互指标报告、指标分析、事件链路实验、对账和口径治理。
+
+> 本项目放在 `dock-data-center-master/` 同级的新目录，原项目未改动，作为备份与业务参考。
+> 仅用于个人本地学习；不复制原项目的生产数据库配置或口令。
+
+## 1. 快速开始
+
+```bash
+npm install
+npm run dev          # 前端 http://127.0.0.1:5173（默认 mock 模式，不需要后端）
+```
+
+第一次进入 `/report` 即可看到报告；默认只读。点右上角“登录”：
+
+| 账号 | 密码 | 角色 |
+|---|---|---|
+| reviewer | reviewer123 | 只读 |
+| analyst | analyst123 | 可写：提交事件、重放、对账、规则发布 |
+
+### 真实 API 模式（不使用 mock）
+
+```bash
+npm run build        # contracts -> api -> web（web 使用 .env.production = real）
+npm start            # API + 静态前端同端口 http://127.0.0.1:3000
+```
+
+或者开发时启动后端 + 前端：
+
+```bash
+npm run dev:api      # NestJS + SQLite: http://127.0.0.1:3000
+npm run dev:web      # Vite: http://127.0.0.1:5173
+```
+
+开发态默认 `apps/web/.env.development` 是 `VITE_API_MODE=mock`；要让 Vite 开发态也走真实 API，把该文件改为：
+
+```env
+VITE_API_MODE=real
+VITE_API_BASE_URL=/api
+```
+
+Vite 已把 `/api` 代理到 `http://127.0.0.1:3000`。
+
+### 数据库与重置
+
+- SQLite 文件：`data/app.sqlite`（首次启动自动建表 + 固定种子，约 2 万条事件/990 个日聚合）。
+- 重置演示数据：用 analyst 登录后 `POST /api/ops/reset-demo`，或删除 `data/app.sqlite` 重新启动。
+- 数据库路径可用 `DATABASE_PATH` 覆盖；端口用 `PORT` 覆盖。
+
+## 2. 当前展示数据从哪里来
+
+原项目不是“前端写死数据”。它的链路是：
+
+1. `sql/d_record.sql` 提供 9 个分类 + 11 个视频的种子；
+2. `record-service` 的 `VideoReactInit` 启动时/每天 1:00 调 `VideoReactService.createVideoReactData()`，**随机生成**昨天的观看行为写 `d_video_react`（90% 无反应、10% 点赞；30% 完播）；
+3. `collect-data-service` 的 `MetricDataInit` 启动时/每天 2:00 跑 `DataJob`，经 `DimensionHandler` → `RuleHandler` → 责任链（采集/计算/保存/升级维度）写 `d_report_*` 报表表，周/月/年和分类维度还依赖 Kafka 升级；
+4. Vben 前端 `/collectDataQuery` 调 `POST /api/collect/data/query`，`CollectService` → `QueryDataHandler` → 查 `d_report_*` 表，返回动态列 + 行数据。
+
+所以原项目是**随机演示数据 + 定时聚合**，且当前生成器不产生 `react_type=2`（点踩），每次 `new Random()` 结果不同，启动时还有 record/collect 两个服务异步竞态。
+
+课程版保留“原始事件 → 聚合 → 查询”的结构，改为：
+
+- 固定种子（42）的 90 天数据，包含点踩、重复、失败、延迟；
+- 启动即 seed，进程内同步链路，不依赖 MySQL/Redis/Kafka；
+- 指标 key 与原项目一致：`watch_count`、`watch_like_count`、`watch_dislike_count`、`watch_complete_count`、`watch_like_rate`、`watch_dislike_rate`、`watch_complete_rate`。
+
+更详细的数据流见 [docs/architecture.md](docs/architecture.md) 和 [docs/migration-map.md](docs/migration-map.md)。
+
+## 3. 目录
+
+```text
+apps/api                       NestJS + Fastify + node:sqlite
+  src/modules/auth             登录、会话、角色
+  src/modules/catalog          categories / videos
+  src/modules/governance       rule versions / metric definitions
+  src/modules/pipeline         events / dedupe / aggregates / traces / replay
+  src/modules/analytics        series / breakdown
+  src/modules/reconciliation   reconciliation summary / runs
+  src/modules/reporting        report overview / diagnosis
+  src/modules/ops              health / reset
+apps/web                       Vue 3 + Vite + TypeScript
+  src/api                      request client + typed api
+  src/mocks                    mock adapter (only dev mock mode)
+  src/pages                    report / explore / pipeline / rules
+  src/components               LineChart / KpiCard / StatusPill / LoginModal
+  src/composables              useAuth
+packages/contracts             shared types + default seed constants
+docs/                          research / design / architecture / deployment / demo
+data/                          SQLite runtime file
+```
+
+## 4. 分层与边界
+
+- **后端按业务域分模块**：控制器是类，公开方法通过 Nest 装饰器映射 URL；控制器不写 SQL、不写业务计算。
+- 跨模块通过 service/port；`analytics` 读 `pipeline` 聚合，不直接改聚合；`governance` 管规则版本，`pipeline` 读当前规则。
+- **前端只调用一个 `api/client.ts`**：`VITE_API_MODE=mock` 时走 `src/mocks`，`real` 时走 `fetch('/api/...')`；页面代码无 `if (mock)`。
+- `packages/contracts` 定义请求/响应类型、默认分类/视频、7 个指标定义和默认规则配置。
+
+## 5. 常用脚本
+
+```bash
+npm run dev            # dev:api + dev:web（前端默认 mock）
+npm run dev:api        # 仅后端
+npm run dev:web        # 仅前端
+npm run build          # contracts -> api -> web（production 为 real）
+npm start              # 启动构建后的 API + 静态前端
+npm test               # 后端 Jest + 前端 Vitest
+npm run seed -w @dock/api   # 显式 seed（首次启动会自动 seed）
+```
+
+## 6. 课程相关文档
+
+- 通用调研：[docs/research/2026-web-design-trends.md](docs/research/2026-web-design-trends.md)
+- 领域调研：[docs/research/video-analytics-ui.md](docs/research/video-analytics-ui.md)
+- 设计系统：[docs/design/design-system.md](docs/design/design-system.md)
+- 可用性审计：[docs/design/usability-audit.md](docs/design/usability-audit.md)
+- 架构与数据流：[docs/architecture.md](docs/architecture.md)
+- 旧→新映射：[docs/migration-map.md](docs/migration-map.md)
+- API 说明：[docs/api.md](docs/api.md)
+- 性能记录：[docs/performance.md](docs/performance.md)
+- 阿里云部署方案（当前只留方案，不执行）：[docs/deployment-aliyun.md](docs/deployment-aliyun.md)
+- 演示脚本：[docs/demo-script.md](docs/demo-script.md)
+- 提交模板：[docs/submission.md](docs/submission.md)
+
+## 7. 部署
+
+- 本地可运行：`npm run build` + `npm start`（默认 3000 端口）。
+- 阿里云 ECS 的部署步骤写在 [docs/deployment-aliyun.md](docs/deployment-aliyun.md)；**当前未执行部署**，仅交付 Dockerfile 与文档。
+- Docker：
+
+```bash
+docker build -t dock-data-center-web:latest .
+docker run -d --name dock-data-center-web -p 3000:3000 \
+  -v /opt/dock-data:/app/data --env-file .env dock-data-center-web:latest
+```
+
+## 8. 安全说明
+
+- 不把原项目 `application-pro.yml` 的生产数据库地址/口令带入。
+- 密码使用 Node `scrypt` 哈希，登录后使用 `HttpOnly` + `SameSite=Lax` 的 session cookie；写接口仅 `analyst` 角色可用。
+- 生产使用 HTTPS 时设置 `COOKIE_SECURE=true`。

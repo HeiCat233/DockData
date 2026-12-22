@@ -1,0 +1,19 @@
+services:
+  dock-data-center-web:
+    build: .
+    image: dock-data-center-web:latest
+    container_name: dock-data-center-web
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_PATH: /app/data/app.sqlite
+    volumes:
+      - dock_data:/app/data
+
+volumes:
+  dock_data:

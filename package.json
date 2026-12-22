@@ -1,0 +1,26 @@
+{
+  "name": "dock-data-center-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "视频指标观测台课程版：NestJS + SQLite + Vue 3，支持 mock/real 双模式",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c cyan,magenta \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:api": "npm run dev -w @dock/api",
+    "dev:web": "npm run dev -w @dock/web",
+    "build": "npm run build -w @dock/contracts && npm run build -w @dock/api && npm run build -w @dock/web",
+    "start": "npm run start -w @dock/api",
+    "test": "npm run test -w @dock/api && npm run test -w @dock/web",
+    "seed": "npm run seed -w @dock/api"
+  },
+  "devDependencies": {
+    "@fastify/static": "^10.1.2",
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}
