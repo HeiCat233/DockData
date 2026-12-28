@@ -28,7 +28,7 @@ export function buildQuery(query?: RequestOptions['query']): string {
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const mode = import.meta.env.VITE_API_MODE || 'mock';
+  const mode = import.meta.env.VITE_API_MODE || (import.meta.env.PROD ? 'real' : 'mock');
   if (mode === 'mock') {
     const { mockRequest } = await import('../mocks');
     return mockRequest<T>(path, options);
@@ -38,7 +38,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   const response = await fetch(`${base}${path}${buildQuery(options.query)}`, {
     method: options.method || 'GET',
     credentials: 'include',
-    headers: {
+    headers: options.body === undefined ? undefined : {
       'Content-Type': 'application/json',
     },
     body: options.body === undefined ? undefined : JSON.stringify(options.body),

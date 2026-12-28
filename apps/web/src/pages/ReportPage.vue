@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import Icon from '../components/Icon.vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import type { Category, DiagnosisResponse, ReportOverview } from '@dock/contracts';
 import { api } from '../api';
@@ -37,15 +38,30 @@ const categoryOptions = computed(() => {
   return result;
 });
 
-function delta(current: number, previous: number | null | undefined): number | null {
-  if (previous === null || previous === undefined || previous === 0) return null;
+function delta(current: number | null, previous: number | null | undefined): number | null {
+  if (current == null || previous === null || previous === undefined || previous === 0) return null;
   return Math.round(((current - previous) / previous) * 1000) / 10;
 }
 
-function goExplore(videoId?: number) {
+const metrics = [
+  { field: 'watchCount', key: 'watch_count', label: '观看量', icon: 'play' },
+  { field: 'completeRate', key: 'watch_complete_rate', label: '完播率', icon: 'check' },
+  { field: 'likeRate', key: 'watch_like_rate', label: '点赞率', icon: 'like' },
+  { field: 'dislikeRate', key: 'watch_dislike_rate', label: '点踩率', icon: 'dislike' },
+] as const;
+const totals = [
+  { field: 'completeCount', key: 'watch_complete_count', label: '完播量' },
+  { field: 'likeCount', key: 'watch_like_count', label: '点赞量' },
+  { field: 'dislikeCount', key: 'watch_dislike_count', label: '点踩量' },
+] as const;
+const periods = { day: '日', week: '周', month: '月' };
+function goExplore(videoId?: number, metric?: string) {
   router.push({
     path: '/explore',
     query: {
+      metric,
+      compare: compare.value,
+      dimension: videoId ? 'video' : undefined,
       range: range.value,
       granularity: granularity.value,
       categoryId: categoryId.value || undefined,
@@ -66,20 +82,24 @@ function syncUrl() {
   });
 }
 
+let requestId = 0;
 async function load() {
-  loading.value = true;
+  const id = ++requestId;
+  loading.value = !overview.value;
   error.value = '';
   try {
-    overview.value = await api.overview({
+    const result = await api.overview({
       range: range.value,
       granularity: granularity.value as 'day' | 'week' | 'month',
       categoryId: categoryId.value || undefined,
       compare: compare.value,
     });
+    if (id === requestId) overview.value = result;
   } catch (e) {
+    if (id !== requestId) return;
     error.value = e instanceof Error ? e.message : '报告加载失败';
   } finally {
-    loading.value = false;
+    if (id === requestId) loading.value = false;
   }
 }
 
@@ -94,12 +114,17 @@ async function loadCategories() {
 async function runDiagnosis() {
   diagnosisLoading.value = true;
   try {
-    diagnosis.value = await api.diagnosis({
+    const id = requestId;
+    const result = await api.diagnosis({
       range: range.value,
       granularity: granularity.value as 'day' | 'week' | 'month',
       categoryId: categoryId.value || undefined,
       compare: compare.value,
     });
+    if (id !== requestId) return;
+    diagnosis.value = result;
+    await nextTick();
+    document.querySelector('.diagnosis-panel')?.scrollIntoView({ block: 'start' });
   } catch (e) {
     diagnosis.value = null;
     error.value = e instanceof Error ? e.message : '诊断失败';
@@ -108,17 +133,20 @@ async function runDiagnosis() {
   }
 }
 
-function copyLink() {
-  navigator.clipboard?.writeText(window.location.href).then(() => {
+async function copyLink() {
+  try {
+    await navigator.clipboard.writeText(window.location.href);
     copied.value = true;
     window.setTimeout(() => (copied.value = false), 1800);
-  });
+  } catch {
+    window.prompt('复制当前报告链接', window.location.href);
+  }
 }
 
 function exportCsv() {
   if (!overview.value) return;
   const rows: Array<Array<string | number | null | undefined>> = [
-    ['日期', '观看数', '喜欢数', '不喜欢数', '完播数', '喜欢率', '不喜欢率', '完播率'],
+    ['日期', '观看数', '点赞数', '点踩数', '完播数', '点赞率', '点踩率', '完播率'],
     ...overview.value.trend.map((point) => [
       point.bucket,
       point.watchCount,
@@ -145,193 +173,215 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="page-shell">
+  <div class="page-shell report">
     <header class="page-header">
-      <div>
-        <div class="eyebrow">INTERACTIVE REPORT / 01</div>
-        <h1>视频指标观测报告</h1>
-        <p class="page-subtitle">
-          观看 → 互动 → 完播 → 对账；所有数字都可以继续筛选和追溯。
-        </p>
+      <div class="report-title">
+        <h1>数据概览</h1>
+        <span class="source">演示数据</span>
       </div>
       <div class="header-actions">
-        <button class="secondary-button" type="button" @click="copyLink">{{ copied ? '已复制链接' : '复制分享链接' }}</button>
-        <button class="secondary-button" type="button" @click="exportCsv">导出 CSV</button>
-        <button class="primary-button" type="button" :disabled="diagnosisLoading" @click="runDiagnosis">
-          {{ diagnosisLoading ? '诊断中…' : '运行诊断' }}
+        <button class="secondary-button" @click="copyLink">
+          <Icon name="share" />{{ copied ? '已复制' : '分享报告' }}
+        </button>
+        <button class="secondary-button" @click="exportCsv" :disabled="!overview">
+          <Icon name="download" />导出 CSV
+        </button>
+        <button class="primary-button" :disabled="diagnosisLoading" @click="runDiagnosis">
+          <Icon name="pulse" />{{ diagnosisLoading ? '诊断中…' : '运行诊断' }}
         </button>
       </div>
     </header>
-
-    <section class="filter-bar" aria-label="报告筛选">
-      <label>
-        <span>时间范围</span>
-        <select v-model="range">
-          <option value="7d">近 7 天</option>
-          <option value="30d">近 30 天</option>
-          <option value="90d">近 90 天</option>
-        </select>
-      </label>
-      <label>
-        <span>时间粒度</span>
-        <select v-model="granularity">
-          <option value="day">按天</option>
-          <option value="week">按周</option>
-          <option value="month">按月</option>
-        </select>
-      </label>
-      <label>
-        <span>分类</span>
-        <select v-model="categoryId">
-          <option v-for="item in categoryOptions" :key="item.value" :value="item.value">{{ item.label }}</option>
-        </select>
-      </label>
-      <label class="checkbox-label">
-        <input v-model="compare" type="checkbox" true-value="1" false-value="0" />
-        <span>对比上期</span>
-      </label>
-      <span v-if="overview" class="filter-note">{{ overview.range.from }} → {{ overview.range.to }} · 规则 v{{ overview.rule.version }}</span>
+    <section class="ranges" aria-label="报告筛选">
+      <div class="segments">
+        <button
+          v-for="n in [7, 30, 90]"
+          :key="n"
+          :aria-pressed="range === n + 'd'"
+          @click="range = n + 'd'"
+        >
+          近 {{ n }} 天
+        </button>
+      </div>
+      <label class="category-pick"
+        ><span>分类</span
+        ><select v-model="categoryId" aria-label="视频分类">
+          <option v-for="item in categoryOptions" :key="item.value" :value="item.value">
+            {{ item.label }}
+          </option>
+        </select></label
+      >
+      <label class="compare"
+        ><input v-model="compare" type="checkbox" true-value="1" false-value="0" />对比上期</label
+      >
+      <span v-if="overview" class="calendar"
+        ><Icon name="date" />{{ overview.range.from }} 至 {{ overview.range.to }}</span
+      >
     </section>
-
     <LoadingBlock v-if="loading" text="正在计算指标…" />
     <ErrorState v-else-if="error" :message="error" @retry="load" />
-
     <template v-else-if="overview">
       <section class="kpi-grid" aria-label="核心指标">
         <KpiCard
-          label="观看数量"
-          :value="formatNumber(overview.kpis.watchCount)"
-          :delta="overview.previousKpis ? delta(overview.kpis.watchCount, overview.previousKpis.watchCount) : null"
-          hint="有效观看事件"
-          tone="accent"
+          v-for="m in metrics"
+          :key="m.key"
+          :label="m.label"
+          :icon="m.icon"
+          :value="
+            m.field === 'watchCount'
+              ? formatNumber(overview.kpis[m.field])
+              : formatPercent(overview.kpis[m.field])
+          "
+          :delta="delta(overview.kpis[m.field], overview.previousKpis?.[m.field])"
+          :points="overview.trend.map((p) => p[m.field])"
+          :compare="compare === '1'"
+          @click="goExplore(undefined, m.key)"
         />
-        <KpiCard
-          label="观看喜欢数量"
-          :value="formatNumber(overview.kpis.likeCount)"
-          :delta="overview.previousKpis ? delta(overview.kpis.likeCount, overview.previousKpis.likeCount) : null"
-          hint="点赞事件"
-        />
-        <KpiCard
-          label="观看不喜欢数量"
-          :value="formatNumber(overview.kpis.dislikeCount)"
-          :delta="overview.previousKpis ? delta(overview.kpis.dislikeCount, overview.previousKpis.dislikeCount) : null"
-          hint="点踩事件"
-        />
-        <KpiCard
-          label="观看完播数量"
-          :value="formatNumber(overview.kpis.completeCount)"
-          :delta="overview.previousKpis ? delta(overview.kpis.completeCount, overview.previousKpis.completeCount) : null"
-          hint="达到完播阈值"
-        />
-        <KpiCard label="喜欢率" :value="formatPercent(overview.kpis.likeRate)" hint="喜欢 ÷ 观看" />
-        <KpiCard label="不喜欢率" :value="formatPercent(overview.kpis.dislikeRate)" hint="不喜欢 ÷ 观看" />
-        <KpiCard label="完播率" :value="formatPercent(overview.kpis.completeRate)" hint="完播 ÷ 观看" tone="accent" />
-        <KpiCard label="有效事件" :value="formatNumber(overview.quality.accepted)" hint="进入统计的事件数" />
       </section>
-
       <section class="panel chart-panel">
         <div class="panel-heading">
-          <div>
-            <div class="eyebrow">TREND</div>
-            <h2>观看与完播趋势</h2>
+          <h2>观看与完播趋势</h2>
+          <div class="segments period">
+            <button
+              v-for="(name, key) in periods"
+              :key="key"
+              :aria-pressed="granularity === key"
+              @click="granularity = key"
+            >
+              {{ name }}
+            </button>
           </div>
-          <span class="muted small">{{ overview.range.label }} · {{ overview.range.granularity === 'day' ? '按天' : overview.range.granularity === 'week' ? '按周' : '按月' }}</span>
         </div>
         <LineChart
-          :labels="overview.trend.map((point) => point.bucket)"
+          :labels="overview.trend.map((p) => p.bucket)"
           :series="[
-            { name: '观看数量', values: overview.trend.map((point) => point.watchCount) },
-            { name: '完播数量', values: overview.trend.map((point) => point.completeCount) },
+            { name: '观看量', values: overview.trend.map((p) => p.watchCount) },
+            { name: '完播量', values: overview.trend.map((p) => p.completeCount) },
           ]"
-          :height="240"
+          :height="252"
         />
+        <div class="totals">
+          <button v-for="m in totals" :key="m.key" @click="goExplore(undefined, m.key)">
+            {{ m.label }} <strong>{{ formatNumber(overview.kpis[m.field]) }}</strong> ↗
+          </button>
+        </div>
       </section>
-
       <div class="two-column">
         <section class="panel">
           <div class="panel-heading">
             <div>
-              <div class="eyebrow">COMPOSITION</div>
-              <h2>一级分类构成</h2>
+              <h2>分类观看占比</h2>
             </div>
             <span class="muted small">按观看数量</span>
           </div>
           <div class="bar-list">
             <div v-for="item in overview.composition" :key="item.categoryId" class="bar-row">
-              <div class="bar-label"><span>{{ item.categoryName }}</span><strong>{{ formatNumber(item.watchCount) }}</strong></div>
-              <div class="bar-track"><span class="bar-fill" :style="{ width: `${Math.max(4, item.share * 100)}%` }"></span></div>
+              <div class="bar-label">
+                <span>{{ item.categoryName }}</span
+                ><strong>{{ formatNumber(item.watchCount) }}</strong>
+              </div>
+              <div class="bar-track">
+                <span class="bar-fill" :style="{ width: `${item.share * 100}%` }"></span>
+              </div>
               <div class="bar-share">{{ (item.share * 100).toFixed(1) }}%</div>
             </div>
             <p v-if="!overview.composition.length" class="empty-inline">当前筛选下没有数据。</p>
           </div>
         </section>
 
-        <section class="panel quality-panel">
+        <section class="panel">
           <div class="panel-heading">
             <div>
-              <div class="eyebrow">DATA QUALITY</div>
-              <h2>数据质量与对账</h2>
+              <h2>热门视频排行</h2>
             </div>
-            <StatusPill :status="overview.quality.status" :label="qualityLabel(overview.quality.status)" />
+            <button class="text-link button-link" type="button" @click="goExplore()">
+              打开指标分析 →
+            </button>
           </div>
-          <div class="quality-grid">
-            <div><span>有效事件</span><strong>{{ formatNumber(overview.quality.accepted) }}</strong></div>
-            <div><span>链路尝试</span><strong>{{ formatNumber(overview.quality.attempts) }}</strong></div>
-            <div><span>失败链路</span><strong :class="{ danger: overview.quality.failed > 0 }">{{ overview.quality.failed }}</strong></div>
-            <div><span>聚合总数</span><strong>{{ formatNumber(overview.quality.aggregateTotal) }}</strong></div>
-            <div><span>差异</span><strong :class="{ danger: overview.quality.diff > 0 }">{{ overview.quality.diff }}</strong></div>
-            <div><span>最近对账</span><strong class="small">{{ formatDateTime(overview.quality.lastRunAt) }}</strong></div>
-          </div>
-          <div class="quality-actions">
-            <RouterLink class="text-link" to="/pipeline?tab=quality">去对账页处理 →</RouterLink>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>视频</th>
+                  <th>分类</th>
+                  <th class="num">观看</th>
+                  <th class="num">完播</th>
+                  <th class="num">点赞率</th>
+                  <th class="num">完播率</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="(video, index) in overview.topVideos"
+                  :key="video.videoId"
+                  class="clickable-row"
+                  @click="goExplore(video.videoId)"
+                >
+                  <td>
+                    <button class="rank button-link">
+                      <b>{{ index + 1 }}</b
+                      >{{ video.title }}
+                    </button>
+                  </td>
+                  <td>{{ video.categoryName }}</td>
+                  <td class="num">{{ formatNumber(video.watchCount) }}</td>
+                  <td class="num">{{ formatNumber(video.completeCount) }}</td>
+                  <td class="num">{{ formatPercent(video.likeRate) }}</td>
+                  <td class="num">{{ formatPercent(video.completeRate) }}</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </section>
       </div>
-
-      <section class="panel">
+      <section class="panel quality-panel">
         <div class="panel-heading">
           <div>
-            <div class="eyebrow">TOP VIDEOS</div>
-            <h2>观看 Top 视频</h2>
+            <h2>数据质量与对账</h2>
           </div>
-          <button class="text-link button-link" type="button" @click="goExplore()">打开指标分析 →</button>
+          <StatusPill :status="overview.quality.status" :label="qualityLabel(overview.quality.status)" />
         </div>
-        <div class="table-scroll">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>视频</th>
-                <th>分类</th>
-                <th class="num">观看</th>
-                <th class="num">完播</th>
-                <th class="num">喜欢率</th>
-                <th class="num">完播率</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="video in overview.topVideos" :key="video.videoId" class="clickable-row" @click="goExplore(video.videoId)">
-                <td>{{ video.title }}</td>
-                <td>{{ video.categoryName }}</td>
-                <td class="num">{{ formatNumber(video.watchCount) }}</td>
-                <td class="num">{{ formatNumber(video.completeCount) }}</td>
-                <td class="num">{{ formatPercent(video.likeRate) }}</td>
-                <td class="num">{{ formatPercent(video.completeRate) }}</td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="quality-grid">
+          <div>
+            <span>有效事件</span><strong>{{ formatNumber(overview.quality.accepted) }}</strong>
+          </div>
+          <div>
+            <span>链路尝试</span><strong>{{ formatNumber(overview.quality.attempts) }}</strong>
+          </div>
+          <div>
+            <span>失败链路</span
+            ><strong :class="{ danger: overview.quality.failed > 0 }">{{
+              overview.quality.failed
+            }}</strong>
+          </div>
+          <div>
+            <span>聚合总数</span><strong>{{ formatNumber(overview.quality.aggregateTotal) }}</strong>
+          </div>
+          <div>
+            <span>差异</span
+            ><strong :class="{ danger: overview.quality.diff > 0 }">{{ overview.quality.diff }}</strong>
+          </div>
+          <div>
+            <span>最近对账</span
+            ><strong class="small">{{ formatDateTime(overview.quality.lastRunAt) }}</strong>
+          </div>
+        </div>
+        <div class="quality-actions">
+          <RouterLink class="text-link" to="/pipeline?tab=quality">去对账页处理 →</RouterLink>
         </div>
       </section>
-
       <section class="panel">
         <div class="panel-heading">
           <div>
-            <div class="eyebrow">METHODOLOGY</div>
             <h2>口径与规则</h2>
           </div>
-          <span class="muted small">规则 v{{ overview.rule.version }} · 完播阈值 {{ overview.rule.config.completionThresholdPct }}% · 观看去重 {{ overview.rule.config.viewDedupeMinutes }} 分钟</span>
+          <span class="muted small"
+            >规则 v{{ overview.rule.version }} · 完播阈值
+            {{ overview.rule.config.completionThresholdPct }}% · 观看去重
+            {{ overview.rule.config.viewDedupeMinutes }} 分钟</span
+          >
         </div>
-        <details class="defs" open>
-          <summary>展开 7 个指标定义</summary>
+        <details class="defs">
+          <summary>查看 7 个指标定义</summary>
           <div class="def-grid">
             <div v-for="metric in overview.metricDefinitions" :key="metric.key" class="def-item">
               <strong>{{ metric.name }}</strong>
@@ -345,17 +395,27 @@ onMounted(async () => {
       <section v-if="diagnosis" class="panel diagnosis-panel">
         <div class="panel-heading">
           <div>
-            <div class="eyebrow">DIAGNOSIS</div>
             <h2>诊断任务</h2>
           </div>
-          <StatusPill :status="diagnosis.status" :label="diagnosis.status === 'ok' ? '完成' : diagnosis.status === 'warning' ? '有提醒' : '需处理'" />
+          <StatusPill
+            :status="diagnosis.status"
+            :label="
+              diagnosis.status === 'ok' ? '完成' : diagnosis.status === 'warning' ? '有提醒' : '需处理'
+            "
+          />
         </div>
         <p class="diagnosis-summary">{{ diagnosis.summary }}</p>
         <ol class="step-list">
           <li v-for="(step, index) in diagnosis.steps" :key="step.name" class="step-item">
             <span class="step-index">{{ index + 1 }}</span>
             <div>
-              <div class="step-title">{{ step.name }} <StatusPill :status="step.status" :label="step.status === 'ok' ? '通过' : step.status === 'warning' ? '提醒' : '异常'" /></div>
+              <div class="step-title">
+                {{ step.name }}
+                <StatusPill
+                  :status="step.status"
+                  :label="step.status === 'ok' ? '通过' : step.status === 'warning' ? '提醒' : '异常'"
+                />
+              </div>
               <p>{{ step.detail }}</p>
             </div>
           </li>

@@ -7,9 +7,13 @@
 
 ## 1. 快速开始
 
+建议使用 Node.js 24。首页采用顶部导航，观看量、完播率、点赞率和点踩率可点击进入指标分析。图表支持指针、触摸和左右方向键查看读数。点击热门视频可直接打开该视频的详情。手机可在顶部菜单切换页面，主题按钮可切换明暗模式。
+
+首次使用请先安装依赖。若需要运行后端、类型检查或完整测试，请先运行 `npm run build` 生成共享类型包。仓库中 docs 下的旧版截图仅供历史参考。
+
 ```bash
 npm install
-npm run dev          # 前端 http://127.0.0.1:5173（默认 mock 模式，不需要后端）
+npm run dev:web      # 前端 http://127.0.0.1:5173（默认 mock 模式，不需要后端）
 ```
 
 第一次进入 `/report` 即可看到报告；默认只读。点右上角“登录”：
@@ -22,7 +26,7 @@ npm run dev          # 前端 http://127.0.0.1:5173（默认 mock 模式，不�
 ### 真实 API 模式（不使用 mock）
 
 ```bash
-npm run build        # contracts -> api -> web（web 使用 .env.production = real）
+npm run build        # contracts -> api -> web（web 默认 real）
 npm start            # API + 静态前端同端口 http://127.0.0.1:3000
 ```
 
@@ -33,7 +37,7 @@ npm run dev:api      # NestJS + SQLite: http://127.0.0.1:3000
 npm run dev:web      # Vite: http://127.0.0.1:5173
 ```
 
-开发态默认 `apps/web/.env.development` 是 `VITE_API_MODE=mock`；要让 Vite 开发态也走真实 API，把该文件改为：
+开发态默认使用模拟数据。要连接真实 API，请新建 `apps/web/.env.development` 并写入以下内容。
 
 ```env
 VITE_API_MODE=real

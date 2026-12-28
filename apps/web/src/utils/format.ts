@@ -31,12 +31,12 @@ export function formatDateTime(value: string | null | undefined): string {
 
 export const METRIC_LABELS: Record<MetricKey, string> = {
   watch_count: '观看数量',
-  watch_like_count: '观看喜欢数量',
-  watch_dislike_count: '观看不喜欢数量',
-  watch_complete_count: '观看完播数量',
-  watch_like_rate: '观看喜欢率',
-  watch_dislike_rate: '观看不喜欢率',
-  watch_complete_rate: '观看完播率',
+  watch_like_count: '点赞量',
+  watch_dislike_count: '点踩量',
+  watch_complete_count: '完播量',
+  watch_like_rate: '点赞率',
+  watch_dislike_rate: '点踩率',
+  watch_complete_rate: '完播率',
 };
 
 export function qualityLabel(status: QualitySummary['status']): string {

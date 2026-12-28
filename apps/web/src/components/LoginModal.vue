@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { nextTick, ref, watch } from 'vue';
 import { useAuth } from '../composables/useAuth';
 
 const props = defineProps<{ open: boolean }>();
@@ -15,6 +15,7 @@ watch(
   (open) => {
     if (open) {
       error.value = '';
+      nextTick(() => document.querySelector<HTMLInputElement>('.modal-card input')?.focus());
       username.value = 'analyst';
       password.value = 'analyst123';
     }
@@ -47,16 +48,24 @@ function useDemo(name: 'reviewer' | 'analyst') {
 <template>
   <Teleport to="body">
     <div v-if="open" class="modal-backdrop" @click.self="close">
-      <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="login-title">
+      <section
+        @keydown.esc="close"
+        class="modal-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="login-title"
+      >
         <button class="modal-close" type="button" aria-label="关闭登录窗口" @click="close">×</button>
-        <div class="eyebrow">DEMO ACCOUNT</div>
+        <img src="/favicon.svg" width="36" height="36" alt="" />
         <h2 id="login-title">登录演示账号</h2>
-        <p class="muted">
-          报告和分析可只读浏览；写入、重放、规则发布需要 analyst 账号。
-        </p>
+        <p class="muted">选择只读账号查看数据，或使用分析账号提交事件和发布规则。</p>
         <div class="demo-accounts">
-          <button type="button" class="chip-button" @click="useDemo('reviewer')">reviewer / reviewer123</button>
-          <button type="button" class="chip-button" @click="useDemo('analyst')">analyst / analyst123</button>
+          <button type="button" class="chip-button" @click="useDemo('reviewer')">
+            只读账号 · reviewer
+          </button>
+          <button type="button" class="chip-button" @click="useDemo('analyst')">
+            分析账号 · analyst
+          </button>
         </div>
         <form class="form-stack" @submit.prevent="submit">
           <label>
@@ -65,7 +74,13 @@ function useDemo(name: 'reviewer' | 'analyst') {
           </label>
           <label>
             <span>密码</span>
-            <input v-model="password" name="password" type="password" autocomplete="current-password" required />
+            <input
+              v-model="password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+            />
           </label>
           <p v-if="error" class="form-error" role="alert">{{ error }}</p>
           <button class="primary-button" type="submit" :disabled="loading">
