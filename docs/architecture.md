@@ -131,3 +131,7 @@ return fetch(`${import.meta.env.VITE_API_BASE_URL || '/api'}${path}`, { credenti
 - **不用 Java/Python**：按课程要求采用 Node/TypeScript 全栈。
 - **不做服务器部署**：当前只交付 Dockerfile 和阿里云文档，不执行。
 - **移动端是响应式 Web**：不做 APP/小程序/PWA 安装包。
+
+## 9. Tailwind CSS 渐进接入
+
+Vite 加载 @tailwindcss/vite；main.css 只导入 theme.css 和 utilities.css，并设置 tw 前缀。禁用 Preflight，原设计变量、断点和选择器保持不变。98 处布局属性使用 @apply，在原位置编译为等价声明。浏览器功能未改写。来源：https://tailwindcss.com/docs/installation/using-vite 与 https://tailwindcss.com/docs/preflight 。

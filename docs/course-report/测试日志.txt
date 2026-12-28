@@ -1,0 +1,34 @@
+
+> dock-data-center-web@1.0.0 test
+> npm run test -w @dock/api && npm run test -w @dock/web
+
+
+> @dock/api@1.0.0 test
+> jest --runInBand
+
+PASS test/pipeline.spec.ts
+PASS test/metrics.spec.ts
+
+Test Suites: 2 passed, 2 total
+Tests:       7 passed, 7 total
+Snapshots:   0 total
+Time:        3.646 s, estimated 4 s
+Ran all test suites.
+
+> @dock/web@1.0.0 test
+> vitest run
+
+
+ RUN  v3.2.7 D:/develop/homework/web/DockData/apps/web
+
+ ✓ src/styles/tailwind.spec.ts (2 tests) 6ms
+ ✓ src/utils/format.spec.ts (2 tests) 24ms
+ ✓ src/dashboard.spec.ts (3 tests) 1740ms
+   ✓ Dock Data dashboard > retains filters, switches theme and opens video details from the ranking  835ms
+   ✓ logs in, replays a failed trace, checks reconciliation and previews a rule  897ms
+
+ Test Files  3 passed (3)
+      Tests  7 passed (7)
+   Start at  15:30:06
+   Duration  3.73s (transform 638ms, setup 0ms, collect 771ms, tests 1.77s, environment 1.42s, prepare 396ms)
+

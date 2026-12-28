@@ -1,0 +1,41 @@
+{
+  "pages": 23,
+  "tables": [
+    {
+      "table": 1,
+      "start": 1,
+      "end": 1
+    },
+    {
+      "table": 2,
+      "start": 2,
+      "end": 2
+    },
+    {
+      "table": 3,
+      "start": 2,
+      "end": 2
+    },
+    {
+      "table": 4,
+      "start": 3,
+      "end": 3
+    },
+    {
+      "table": 5,
+      "start": 23,
+      "end": 23
+    }
+  ],
+  "format": "正文宋体12磅、1.5倍行距、首行2字符；章标题22磅；二级18磅；前置表独立页面；目录罗马页码，正文重新起页",
+  "pdf_generated": false,
+  "checks": "Word分页、表格起止页、DOCX结构与文本；不截图",
+  "tests": {
+    "backend": 7,
+    "frontend": 7
+  },
+  "build": 0,
+  "typecheck": 0,
+  "tailwind": "4.3.5",
+  "css_declarations_migrated": 98
+}

@@ -1,0 +1,6 @@
+{
+  "status": "passed",
+  "layoutRules": 82,
+  "migratedDeclarations": 98,
+  "check": "Tailwind真实编译后布局声明、选择器、顺序及媒体上下文一致；源文件逆变换哈希检查覆盖其余原有内容。编译器对color-mix增加兼容性回退，非字节等价。未截图。"
+}

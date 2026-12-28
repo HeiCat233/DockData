@@ -43,3 +43,7 @@
 - [ ] 演示脚本 `docs/demo-script.md`
 - [ ] 调研报告、设计系统、可用性、架构、迁移、性能、部署文档
 - [ ] 没有 `.env`、SQLite 文件、原项目生产口令
+
+## 2026-12-28 更新
+
+已接入Tailwind CSS 4.3.5（不启用Preflight），保留既有主题和断点。正式Word报告、14项测试结果及提交前待填项见course-report目录；不生成PDF。

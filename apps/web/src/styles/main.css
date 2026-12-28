@@ -1,3 +1,8 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme) prefix(tw);
+@import "tailwindcss/utilities.css" layer(utilities) prefix(tw);
+/* Deliberately omit Preflight: preserve the existing reset and visual tokens. */
+
 :root {
   --bg: #f6f8fc;
   --surface: #ffffff;
@@ -94,9 +99,9 @@ button:disabled {
 }
 
 .page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
+  @apply tw:flex;
+  @apply tw:justify-between;
+  @apply tw:items-start;
   gap: 18px;
   margin-bottom: 20px;
 }
@@ -113,8 +118,8 @@ button:disabled {
   max-width: 64ch;
 }
 .header-actions {
-  display: flex;
-  flex-wrap: wrap;
+  @apply tw:flex;
+  @apply tw:flex-wrap;
   gap: 8px;
   justify-content: flex-end;
 }
@@ -175,8 +180,8 @@ button:disabled {
 }
 
 .filter-bar {
-  display: flex;
-  flex-wrap: wrap;
+  @apply tw:flex;
+  @apply tw:flex-wrap;
   align-items: end;
   gap: 10px;
   padding: 12px 14px;
@@ -189,8 +194,8 @@ button:disabled {
 .inline-controls label,
 .rule-form label,
 .inline-form label {
-  display: flex;
-  flex-direction: column;
+  @apply tw:flex;
+  @apply tw:flex-col;
   gap: 4px;
   font-size: 11px;
   color: var(--muted);
@@ -212,7 +217,7 @@ button:disabled {
 }
 .checkbox-label {
   flex-direction: row !important;
-  align-items: center;
+  @apply tw:items-center;
   gap: 6px !important;
   min-height: 34px;
 }
@@ -235,9 +240,9 @@ button:disabled {
   min-width: 0;
 }
 .panel-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
+  @apply tw:flex;
+  @apply tw:justify-between;
+  @apply tw:items-start;
   gap: 12px;
   margin-bottom: 12px;
 }
@@ -257,8 +262,8 @@ button:disabled {
   font-weight: 700;
 }
 .chart-legend {
-  display: flex;
-  flex-wrap: wrap;
+  @apply tw:flex;
+  @apply tw:flex-wrap;
   gap: 12px;
   font-size: 12px;
   color: var(--muted);
@@ -266,7 +271,7 @@ button:disabled {
 }
 .legend-item {
   display: inline-flex;
-  align-items: center;
+  @apply tw:items-center;
   gap: 5px;
 }
 .legend-dot {
@@ -300,7 +305,7 @@ button:disabled {
 }
 
 .two-column {
-  display: grid;
+  @apply tw:grid;
   grid-template-columns: 1.2fr 0.8fr;
   gap: 16px;
   align-items: start;
@@ -310,20 +315,20 @@ button:disabled {
 }
 
 .bar-list {
-  display: flex;
-  flex-direction: column;
+  @apply tw:flex;
+  @apply tw:flex-col;
   gap: 12px;
 }
 .bar-row {
-  display: grid;
+  @apply tw:grid;
   grid-template-columns: minmax(80px, 1fr) 2fr auto;
   gap: 8px;
-  align-items: center;
+  @apply tw:items-center;
   font-size: 13px;
 }
 .bar-label {
-  display: flex;
-  flex-direction: column;
+  @apply tw:flex;
+  @apply tw:flex-col;
   gap: 1px;
 }
 .bar-label strong {
@@ -352,7 +357,7 @@ button:disabled {
 }
 
 .quality-grid {
-  display: grid;
+  @apply tw:grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
@@ -384,9 +389,9 @@ button:disabled {
   margin-top: 10px;
 }
 .quality-banner {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
+  @apply tw:flex;
+  @apply tw:items-center;
+  @apply tw:flex-wrap;
   gap: 10px;
   padding: 10px 12px;
   border-radius: 4px;
@@ -459,7 +464,7 @@ button:disabled {
 
 .status-pill {
   display: inline-flex;
-  align-items: center;
+  @apply tw:items-center;
   border-radius: 3px;
   padding: 2px 7px;
   font-size: 11px;
@@ -503,7 +508,7 @@ button:disabled {
   font-size: 13px;
 }
 .def-grid {
-  display: grid;
+  @apply tw:grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin-top: 10px;
@@ -537,17 +542,17 @@ button:disabled {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
+  @apply tw:flex;
+  @apply tw:flex-col;
   gap: 10px;
 }
 .step-item {
-  display: flex;
+  @apply tw:flex;
   gap: 10px;
-  align-items: flex-start;
+  @apply tw:items-start;
 }
 .step-index {
-  display: grid;
+  @apply tw:grid;
   place-items: center;
   flex: 0 0 22px;
   width: 22px;
@@ -581,14 +586,14 @@ button:disabled {
 }
 
 .scenario-grid {
-  display: grid;
+  @apply tw:grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
 }
 .scenario-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  @apply tw:flex;
+  @apply tw:flex-col;
+  @apply tw:items-start;
   gap: 3px;
   text-align: left;
   border: 1px solid var(--border);
@@ -618,8 +623,8 @@ button:disabled {
   font-weight: 700;
 }
 .inline-form {
-  display: flex;
-  flex-wrap: wrap;
+  @apply tw:flex;
+  @apply tw:flex-wrap;
   align-items: end;
   gap: 10px;
 }
@@ -631,22 +636,22 @@ button:disabled {
   width: 100%;
 }
 .pipeline-layout {
-  display: grid;
+  @apply tw:grid;
   grid-template-columns: minmax(300px, 0.9fr) minmax(0, 1.1fr);
   gap: 16px;
   align-items: start;
 }
 .trace-list {
-  display: flex;
-  flex-direction: column;
+  @apply tw:flex;
+  @apply tw:flex-col;
   gap: 4px;
   max-height: 520px;
   overflow: auto;
 }
 .trace-row {
-  display: grid;
+  @apply tw:grid;
   grid-template-columns: auto 1fr auto;
-  align-items: center;
+  @apply tw:items-center;
   gap: 8px;
   text-align: left;
   border: 1px solid transparent;
@@ -669,16 +674,16 @@ button:disabled {
   white-space: nowrap;
 }
 .pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  @apply tw:flex;
+  @apply tw:items-center;
+  @apply tw:justify-center;
   gap: 10px;
   margin-top: 10px;
 }
 .detail-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  @apply tw:flex;
+  @apply tw:flex-wrap;
+  @apply tw:items-center;
   gap: 10px;
   margin-top: 12px;
 }
@@ -754,14 +759,14 @@ pre {
   font-size: 13px;
 }
 .inline-controls {
-  display: flex;
-  align-items: center;
+  @apply tw:flex;
+  @apply tw:items-center;
   gap: 12px;
-  flex-wrap: wrap;
+  @apply tw:flex-wrap;
 }
 
 .rule-form {
-  display: grid;
+  @apply tw:grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
@@ -783,8 +788,8 @@ pre {
   list-style: none;
   padding: 0;
   margin: 0;
-  display: flex;
-  flex-direction: column;
+  @apply tw:flex;
+  @apply tw:flex-col;
   gap: 9px;
 }
 .metric-list li {
@@ -795,8 +800,8 @@ pre {
   border-bottom: 0;
 }
 .metric-list div {
-  display: flex;
-  justify-content: space-between;
+  @apply tw:flex;
+  @apply tw:justify-between;
   gap: 8px;
   align-items: baseline;
 }
@@ -812,9 +817,9 @@ pre {
   inset: 0;
   background: rgba(15, 23, 42, 0.45);
   z-index: 50;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  @apply tw:flex;
+  @apply tw:items-center;
+  @apply tw:justify-center;
   padding: 18px;
 }
 .modal-card {
@@ -840,8 +845,8 @@ pre {
   line-height: 1;
 }
 .demo-accounts {
-  display: flex;
-  flex-wrap: wrap;
+  @apply tw:flex;
+  @apply tw:flex-wrap;
   gap: 6px;
   margin: 12px 0;
 }
@@ -854,13 +859,13 @@ pre {
   font-size: 11px;
 }
 .form-stack {
-  display: flex;
-  flex-direction: column;
+  @apply tw:flex;
+  @apply tw:flex-col;
   gap: 10px;
 }
 .form-stack label {
-  display: flex;
-  flex-direction: column;
+  @apply tw:flex;
+  @apply tw:flex-col;
   gap: 4px;
   font-size: 12px;
   color: var(--muted);
@@ -892,7 +897,7 @@ pre {
   font-size: 20px;
 }
 .drawer-metrics {
-  display: grid;
+  @apply tw:grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
   margin-top: 14px;
@@ -982,8 +987,8 @@ nav a,
 .kpi-foot,
 .segments,
 .rank {
-  display: flex;
-  align-items: center;
+  @apply tw:flex;
+  @apply tw:items-center;
 }
 .toolbar {
   height: 68px;
@@ -1042,7 +1047,7 @@ nav a:is(:hover, .router-link-active):after {
   border-radius: 9px;
   width: 38px;
   height: 38px;
-  justify-content: center;
+  @apply tw:justify-center;
 }
 .icon-button:hover {
   background: var(--surface-3);
@@ -1082,7 +1087,7 @@ main {
   }
 }
 .page-header {
-  align-items: center;
+  @apply tw:items-center;
   margin-bottom: 22px;
 }
 .page-header h1 {
@@ -1100,9 +1105,9 @@ main {
 }
 .source {
   color: var(--muted);
-  display: flex;
+  @apply tw:flex;
   gap: 6px;
-  align-items: center;
+  @apply tw:items-center;
   font-size: 12px;
 }
 .source:before {
@@ -1120,7 +1125,7 @@ main {
 .ranges select,
 .icon-button,
 .segments button {
-  justify-content: center;
+  @apply tw:justify-center;
   gap: 7px;
   font-weight: 550;
   border-radius: 9px;
@@ -1149,7 +1154,7 @@ main {
 }
 .ranges {
   gap: 14px;
-  flex-wrap: wrap;
+  @apply tw:flex-wrap;
   margin-bottom: 20px;
 }
 .ranges select {
@@ -1224,7 +1229,7 @@ main {
 }
 /* Metric hierarchy */
 .kpi-grid {
-  display: grid;
+  @apply tw:grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px;
   margin-bottom: 20px;
@@ -1267,7 +1272,7 @@ main {
 }
 .kpi-label i,
 .scenario-card > .glyph {
-  display: grid;
+  @apply tw:grid;
   place-items: center;
   width: 32px;
   height: 32px;
@@ -1306,8 +1311,8 @@ main {
   margin-bottom: 20px;
 }
 .panel-heading {
-  align-items: center;
-  flex-wrap: wrap;
+  @apply tw:items-center;
+  @apply tw:flex-wrap;
   margin-bottom: 18px;
 }
 .panel-heading h2 {
@@ -1353,8 +1358,8 @@ main {
   color: var(--muted);
 }
 .tip div {
-  display: flex;
-  justify-content: space-between;
+  @apply tw:flex;
+  @apply tw:justify-between;
   color: var(--text);
   margin-top: 4px;
 }
@@ -1362,7 +1367,7 @@ main {
   margin-top: 10px;
 }
 .totals {
-  display: grid;
+  @apply tw:grid;
   grid-template-columns: repeat(3, 1fr);
   margin: 14px 0 -6px;
   border-top: 1px solid var(--border);
@@ -1556,7 +1561,7 @@ input {
 .detail-actions,
 .inline-controls,
 .pager {
-  flex-wrap: wrap;
+  @apply tw:flex-wrap;
 }
 .metric-list li {
   padding: 5px 0 12px;
@@ -1639,7 +1644,7 @@ input {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .page-header {
-    flex-wrap: wrap;
+    @apply tw:flex-wrap;
     gap: 12px;
   }
   .calendar {
@@ -1666,7 +1671,7 @@ input {
 }
 @media (max-width: 800px) {
   .toggle {
-    display: flex;
+    @apply tw:flex;
   }
   .toolbar {
     height: 60px;
@@ -1750,7 +1755,7 @@ input {
     gap: 5px;
   }
   .ranges {
-    display: grid;
+    @apply tw:grid;
     grid-template-columns: 1fr auto;
     gap: 5px 10px;
     margin-bottom: 10px;
@@ -1768,7 +1773,7 @@ input {
     gap: 4px;
   }
   .compare {
-    justify-content: center;
+    @apply tw:justify-center;
     font-size: 12px;
   }
   .ranges select {
@@ -1895,14 +1900,14 @@ input {
   }
 }
 .category-pick {
-  display: flex;
-  align-items: center;
+  @apply tw:flex;
+  @apply tw:items-center;
   gap: 8px;
   font-size: 13px;
   color: var(--muted);
 }
 .impact-compare {
-  display: grid;
+  @apply tw:grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
   margin: 14px 0;
@@ -1933,7 +1938,7 @@ input {
   .quality-actions .text-link,
   .data-table .button-link {
     display: inline-flex;
-    align-items: center;
+    @apply tw:items-center;
   }
   .category-pick {
     gap: 4px;
@@ -1944,8 +1949,8 @@ input {
   }
 
   .metric-list div {
-    align-items: flex-start;
-    flex-direction: column;
+    @apply tw:items-start;
+    @apply tw:flex-col;
   }
 }
 @media (max-width: 375px) {
@@ -1957,8 +1962,8 @@ input {
   }
   .category-pick {
     flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
+    @apply tw:items-center;
+    @apply tw:justify-between;
   }
   .category-pick select {
     flex: 1;
@@ -1983,7 +1988,7 @@ input {
   padding: 3px 8px;
 }
 .skeleton {
-  display: grid;
+  @apply tw:grid;
   gap: 12px;
   margin-top: 16px;
 }

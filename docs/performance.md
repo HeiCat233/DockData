@@ -1,5 +1,7 @@
 # 性能记录
 
+> 下列Lighthouse和体积数据为Tailwind迁移前历史记录；当前体积以docs/course-report/构建日志.txt为准。本次未重新测量Lighthouse。
+
 ## 1. 构建体积（`npm run build` 最新记录）
 
 | 资源 | 原始 | gzip |

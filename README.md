@@ -144,3 +144,8 @@ docker run -d --name dock-data-center-web -p 3000:3000 \
 - 不把原项目 `application-pro.yml` 的生产数据库地址/口令带入。
 - 密码使用 Node `scrypt` 哈希，登录后使用 `HttpOnly` + `SameSite=Lax` 的 session cookie；写接口仅 `analyst` 角色可用。
 - 生产使用 HTTPS 时设置 `COOKIE_SECURE=true`。
+
+## 9. 现代 CSS 框架
+
+已接入 Tailwind CSS 4 和 @tailwindcss/vite。main.css 按需导入带 tw 前缀的 theme/utilities，不启用 Preflight；98 处布局声明通过 @apply 生成，保持原选择器、主题、断点与功能。新增迁移回归测试覆盖样式源文件逆变换一致性；编译布局对照结果见 docs/course-report。
+课程 Word 报告及修订记录见 docs/course-report，只交付 Word，不生成 PDF。
