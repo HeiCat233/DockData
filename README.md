@@ -2,6 +2,14 @@
 
 默认前端使用 **Angular 22 + TypeScript**，通过 Angular Router、Signals 和 HttpClient 实现指标报告、指标分析、链路实验室与口径治理。后端使用 NestJS、Fastify 和 SQLite。仓库同时保留 Vue 3 备用版，两版共享接口、指标定义与样式。
 
+## 在线演示
+
+- 地址：**http://8.148.238.219:3000/report**
+- 服务器：阿里云 ECS `i-7xv4h5p7wvjx4i6qlewy`（`cn-hangzhou`），公网 IP `8.148.238.219`
+- 部署：独立目录 `/opt/dockdata`、独立数据卷 `dockdata_data`、端口 `3000`；不影响现有 80 端口 Nginx 和 SealDice/NapCat
+- 账号：`reviewer`（只读）/ `analyst`（可写）；服务器密码由 `.env` 设置，不写入仓库
+- 状态与验证记录见 [docs/deployment-status.md](docs/deployment-status.md)
+
 ## 对比、联动与预警
 
 - 在“指标分析”中点击“多视频对比”，从明细勾选 2～4 条视频。切换指标可比较七项数据，点击汇总卡突出对应曲线。点踩量、点踩率取最低值为优，其余取最高值。对比 CSV 包含区间汇总和各时间点，比例按小数导出，缺失值留空。

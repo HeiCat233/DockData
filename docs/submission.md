@@ -4,10 +4,10 @@
 
 - 项目名称：Dock Data · 视频指标观测台（课程版）
 - 一句话：视频指标数据中台的课程版——固定种子事件、7 个指标、交互报告、链路实验与对账。
-- 技术栈：Node.js 24 + TypeScript + NestJS + Fastify + SQLite（内置 `node:sqlite`） + Vue 3 + Vite
-- 仓库：<待填：老师可访问的 Git URL 或协作者邀请>
-- 在线地址：<当前未部署；按 docs/deployment-aliyun.md 部署后填写>
-- 演示账号：`reviewer / reviewer123`（只读）；`analyst / analyst123`（可写）
+- 技术栈：Node.js 24 + TypeScript + NestJS + Fastify + SQLite（内置 `node:sqlite`） + Angular 22（Vue 3 备用版）
+- 仓库：https://github.com/HeiCat233/DockData
+- 在线地址：http://8.148.238.219:3000/report
+- 演示账号：`reviewer`（只读）/ `analyst`（可写）；服务器密码由 `.env` 设置，提交时私发老师，不在仓库公开
 
 ## 成员
 
