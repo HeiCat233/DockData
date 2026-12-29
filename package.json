@@ -2,7 +2,7 @@
   "name": "dock-data-center-web",
   "version": "1.0.0",
   "private": true,
-  "description": "视频指标观测台课程版：NestJS + SQLite + Vue 3，支持 mock/real 双模式",
+  "description": "Dock Data 视频指标观测台 · Angular 22 + NestJS + Fastify + SQLite，保留 Vue 3 备用版",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -10,17 +10,23 @@
   "scripts": {
     "dev": "concurrently -k -n api,web -c cyan,magenta \"npm run dev:api\" \"npm run dev:web\"",
     "dev:api": "npm run dev -w @dock/api",
-    "dev:web": "npm run dev -w @dock/web",
-    "build": "npm run build -w @dock/contracts && npm run build -w @dock/api && npm run build -w @dock/web",
+    "dev:web": "npm --prefix pilots/angular start",
+    "build": "npm run build -w @dock/contracts && npm run build -w @dock/api && npm --prefix pilots/angular run build",
     "start": "npm run start -w @dock/api",
     "test": "npm run test -w @dock/api && npm run test -w @dock/web",
-    "seed": "npm run seed -w @dock/api"
+    "seed": "npm run seed -w @dock/api",
+    "postinstall": "npm --prefix pilots/angular ci --no-fund --no-audit",
+    "predev": "npm run build -w @dock/contracts",
+    "dev:vue": "npm run dev:real -w @dock/web",
+    "dev:mock": "npm run dev -w @dock/web",
+    "build:vue": "npm run build -w @dock/web -- --outDir dist-vue",
+    "test:angular": "node pilots/angular/test/full.cjs"
   },
   "devDependencies": {
     "@fastify/static": "^10.1.2",
     "concurrently": "^9.1.2"
   },
   "engines": {
-    "node": ">=22.5.0"
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
   }
 }

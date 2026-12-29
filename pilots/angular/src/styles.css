@@ -1,0 +1,68 @@
+@import '../../../apps/web/src/styles/main.css';
+@import '../../../apps/web/src/styles/insights.css';
+dock-root,
+dock-explore,
+dock-chart {
+  display: block;
+  min-width: 0;
+}
+dock-icon,
+dock-kpi,
+dock-pill,
+dock-alerts,
+dock-loading,
+dock-error {
+  display: contents;
+}
+dock-report,
+dock-rules,
+dock-pipeline {
+  display: block;
+  min-width: 0;
+}
+footer.wrap {
+  text-align: right;
+  padding-bottom: 24px;
+  font-size: 13px;
+}
+dialog.modal-backdrop {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  color: inherit;
+  margin: 0;
+}
+dialog.modal-backdrop:not([open]) {
+  display: none;
+}
+dialog.modal-backdrop::backdrop {
+  background: transparent;
+}
+.drawer-backdrop {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  color: inherit;
+  margin: 0;
+}
+.drawer-backdrop:not([open]) {
+  display: none;
+}
+.drawer-backdrop::backdrop {
+  background: transparent;
+}
+.drawer-panel {
+  position: relative;
+}
+.chart-wrap .tip {
+  pointer-events: none;
+}
+@media (max-width: 480px) {
+  .toolbar .tools {
+    gap: 5px;
+  }
+}

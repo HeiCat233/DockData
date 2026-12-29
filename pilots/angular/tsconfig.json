@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "target": "ES2022",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "experimentalDecorators": true,
+    "skipLibCheck": true,
+    "paths": {
+      "@dock/contracts": [
+        "../../packages/contracts/src/index.ts"
+      ],
+      "@shared/*": [
+        "../../apps/web/src/utils/*"
+      ]
+    },
+    "types": []
+  },
+  "angularCompilerOptions": {
+    "strictTemplates": true,
+    "strictInjectionParameters": true
+  },
+  "files": [
+    "src/main.ts"
+  ]
+}

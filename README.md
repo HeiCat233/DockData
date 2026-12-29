@@ -1,9 +1,6 @@
 # Dock Data · 视频指标观测台（课程版）
 
-一个围绕“视频指标数据中台”的完整前后端课程项目：NestJS + SQLite + Vue 3 + Vite，支持 **mock 先行 / real 切换**，有可交互指标报告、指标分析、事件链路实验、对账和口径治理。
-
-> 本项目放在 `dock-data-center-master/` 同级的新目录，原项目未改动，作为备份与业务参考。
-> 仅用于个人本地学习；不复制原项目的生产数据库配置或口令。
+默认前端使用 **Angular 22 + TypeScript**，通过 Angular Router、Signals 和 HttpClient 实现指标报告、指标分析、链路实验室与口径治理。后端使用 NestJS、Fastify 和 SQLite。仓库同时保留 Vue 3 备用版，两版共享接口、指标定义与样式。
 
 ## 对比、联动与预警
 
@@ -14,14 +11,15 @@
 
 ## 1. 快速开始
 
-建议使用 Node.js 24。首页采用顶部导航，观看量、完播率、点赞率和点踩率可点击进入指标分析。图表支持指针、触摸和左右方向键查看读数。点击热门视频可直接打开该视频的详情。手机可在顶部菜单切换页面，主题按钮可切换明暗模式。
-
-首次使用请先安装依赖。若需要运行后端、类型检查或完整测试，请先运行 `npm run build` 生成共享类型包。仓库中 docs 下的旧版截图仅供历史参考。
+推荐使用 Node.js 24.15 或更高的 24.x 版本，也可使用 Node.js 22.22.3+（22.x）或 26.x。以下命令均在仓库根目录执行。
 
 ```bash
-npm install
-npm run dev:web      # 前端 http://127.0.0.1:5173（默认 mock 模式，不需要后端）
+npm ci
+npm run build
+npm start
 ```
+
+打开 [Angular 首页](http://127.0.0.1:3000/report)。根目录安装脚本会按独立锁文件安装 Angular 依赖。构建先生成共享契约和后端，再把 Angular 静态文件写入 `apps/web/dist`，由同一进程提供页面和 API。若安装时禁用脚本，需要在构建前手动执行 `npm --prefix pilots/angular ci`。
 
 第一次进入 `/report` 即可看到报告；默认只读。点右上角“登录”：
 
@@ -30,28 +28,12 @@ npm run dev:web      # 前端 http://127.0.0.1:5173（默认 mock 模式，不�
 | reviewer | reviewer123 | 只读 |
 | analyst | analyst123 | 可写：提交事件、重放、对账、规则发布 |
 
-### 真实 API 模式（不使用 mock）
+### 开发与 Vue 备用入口
 
-```bash
-npm run build        # contracts -> api -> web（web 默认 real）
-npm start            # API + 静态前端同端口 http://127.0.0.1:3000
-```
-
-或者开发时启动后端 + 前端：
-
-```bash
-npm run dev:api      # NestJS + SQLite: http://127.0.0.1:3000
-npm run dev:web      # Vite: http://127.0.0.1:5173
-```
-
-开发态默认使用模拟数据。要连接真实 API，请新建 `apps/web/.env.development` 并写入以下内容。
-
-```env
-VITE_API_MODE=real
-VITE_API_BASE_URL=/api
-```
-
-Vite 已把 `/api` 代理到 `http://127.0.0.1:3000`。
+- 热更新开发时，停止占用 3000 的服务，再运行 `npm run dev`，访问 [Angular 开发页](http://127.0.0.1:4200/report)。若已有后端运行，只需另开终端执行 `npm run dev:web`。
+- 如需对照，保留 3000 端口的后端，在另一个终端执行 `npm run dev:vue`，打开 [Vue 备用页](http://127.0.0.1:5173/report)。两版开发服务器都将 /api 转发到 3000。自定义 VITE_API_MODE 时请使用 real。
+- 只看模拟数据时运行 `npm run dev:mock`，与 Vue 真实模式共用 5173 端口，二选一。此时不要设置 VITE_API_MODE=real。
+- 详细说明见 [Angular 前端说明与测试](pilots/angular/README.md)。较早的课程文档和截图记录 Vue 版，当前启动方式以本页为准。
 
 ### 数据库与重置
 
@@ -90,7 +72,10 @@ apps/api                       NestJS + Fastify + node:sqlite
   src/modules/reconciliation   reconciliation summary / runs
   src/modules/reporting        report overview / diagnosis
   src/modules/ops              health / reset
-apps/web                       Vue 3 + Vite + TypeScript
+pilots/angular                 Angular 22 默认前端
+  src                          四页组件、图表、预警、路由与服务
+  test                         跨版本对照和业务流程测试
+apps/web                       Vue 3 + Vite 备用前端，共享样式与工具
   src/api                      request client + typed api
   src/mocks                    mock adapter (only dev mock mode)
   src/pages                    report / explore / pipeline / rules
@@ -105,18 +90,22 @@ data/                          SQLite runtime file
 
 - **后端按业务域分模块**：控制器是类，公开方法通过 Nest 装饰器映射 URL；控制器不写 SQL、不写业务计算。
 - 跨模块通过 service/port；`analytics` 读 `pipeline` 聚合，不直接改聚合；`governance` 管规则版本，`pipeline` 读当前规则。
-- **前端只调用一个 `api/client.ts`**：`VITE_API_MODE=mock` 时走 `src/mocks`，`real` 时走 `fetch('/api/...')`；页面代码无 `if (mock)`。
+- Angular 通过 `src/api.ts` 和 `src/analysis.service.ts` 调用真实 API，组件通过依赖注入获取服务。Vue 备用版通过 `apps/web/src/api/client.ts` 切换真实接口与模拟数据。
 - `packages/contracts` 定义请求/响应类型、默认分类/视频、7 个指标定义和默认规则配置。
 
 ## 5. 常用脚本
 
 ```bash
-npm run dev            # dev:api + dev:web（前端默认 mock）
+npm run dev            # 后端 + Angular 开发服务器
 npm run dev:api        # 仅后端
-npm run dev:web        # 仅前端
-npm run build          # contracts -> api -> web（production 为 real）
+npm run dev:web        # Angular 开发服务器
+npm run dev:vue        # Vue 备用入口，连接真实接口
+npm run dev:mock       # Vue 模拟模式
+npm run build          # contracts -> api -> Angular
+npm run build:vue      # Vue 独立输出到 apps/web/dist-vue
 npm start              # 启动构建后的 API + 静态前端
-npm test               # 后端 Jest + 前端 Vitest
+npm test               # 后端 Jest + Vue Vitest
+npm run test:angular   # 需已构建并安装可选测试依赖，见 Angular 说明
 npm run seed -w @dock/api   # 显式 seed（首次启动会自动 seed）
 ```
 

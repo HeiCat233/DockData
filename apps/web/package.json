@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --mode development",
+    "dev:real": "vite --mode real --strictPort",
     "build": "vite build --mode production",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",

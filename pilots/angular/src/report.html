@@ -1,0 +1,271 @@
+@let overview = this.overview();
+@let loading = this.loading();
+@let error = this.error();
+@let copied = this.copied();
+@let diagnosis = this.diagnosis();
+@let diagnosisLoading = this.diagnosisLoading();
+@let categoryOptions = this.categoryOptions();
+@let range = q().range; @let compare = q().compare; @let granularity = q().granularity;
+@let categoryId = q().categoryId;
+<div class="page-shell report">
+  <header class="page-header">
+    <div class="report-title">
+      <h1>数据概览</h1>
+      <span class="source">演示数据</span>
+    </div>
+    <div class="header-actions">
+      <button class="secondary-button" (click)="copyLink()">
+        <dock-icon name="share" />{{ copied ? "已复制" : "分享报告" }}</button
+      ><button class="secondary-button" (click)="exportCsv()" [disabled]="!overview || loading || !!error">
+        <dock-icon name="download" />导出 CSV</button
+      ><button class="primary-button" [disabled]="diagnosisLoading" (click)="runDiagnosis()">
+        <dock-icon name="pulse" />{{ diagnosisLoading ? "诊断中…" : "运行诊断" }}
+      </button>
+    </div>
+  </header>
+  <section class="ranges" aria-label="报告筛选">
+    <div class="segments">
+      @for (n of [7, 30, 90]; track n) {
+        <button [attr.aria-pressed]="range === n + 'd'" (click)="change({ range: n + 'd' })">
+          近 {{ n }} 天
+        </button>
+      }
+    </div>
+    <label class="category-pick"
+      ><span>分类</span
+      ><select (change)="change({ categoryId: $any($event.target).value })" aria-label="视频分类">
+        @for (item of categoryOptions; track item.value) {
+          <option [selected]="item.value === categoryId" [value]="item.value">{{ item.label }}</option>
+        }
+      </select></label
+    ><label class="compare"
+      ><input
+        [checked]="compare === '1'"
+        (change)="change({ compare: $any($event.target).checked ? '1' : '0' })"
+        type="checkbox"
+      />对比上期</label
+    >
+    @if (overview && !loading && !error) {
+      <span class="calendar"
+        ><dock-icon name="date" />{{ overview.range.from }} 至 {{ overview.range.to }}</span
+      >
+    }
+  </section>
+  @if (loading) {
+    <dock-loading text="正在计算指标…" />
+  } @else if (error) {
+    <dock-error [message]="error" (retry)="load()" />
+  } @else if (overview) {
+    <section class="kpi-grid" aria-label="核心指标">
+      @for (m of metrics; track m.key) {
+        <dock-kpi
+          [label]="m.label"
+          [icon]="m.icon"
+          [value]="
+            m.field === 'watchCount'
+              ? formatNumber(overview.kpis[m.field])
+              : formatPercent(overview.kpis[m.field])
+          "
+          [delta]="delta(overview.kpis[m.field], overview.previousKpis?.[m.field])"
+          [points]="sparks()[m.field]"
+          [compare]="compare === '1'"
+          (click)="goExplore(undefined, m.key)"
+        />
+      }
+    </section>
+    <section class="panel chart-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>观看与完播趋势</h2>
+          @if (granularity === "day") {
+            <span class="muted small">选择日期查看当日视频</span>
+          }
+        </div>
+        <div class="segments period">
+          @for (key of periods; track key) {
+            @let name = periodNames[key];
+            ><button [attr.aria-pressed]="granularity === key" (click)="change({ granularity: key })">
+              {{ name }}
+            </button>
+          }
+        </div>
+      </div>
+      <dock-chart
+        [labels]="labels()"
+        [lines]="lines()"
+        [selectable]="granularity === 'day'"
+        (picked)="goDay($event)"
+        [height]="252"
+      />
+      <div class="totals">
+        @for (m of totals; track m.key) {
+          <button (click)="goExplore(undefined, m.key)">
+            {{ m.label }} <strong>{{ formatNumber(overview.kpis[m.field]) }}</strong> ↗
+          </button>
+        }
+      </div>
+    </section>
+    <div class="two-column">
+      <section class="panel">
+        <div class="panel-heading">
+          <div><h2>分类观看占比</h2></div>
+          @if (categoryId) {
+            <button class="text-link button-link" (click)="change({ categoryId: '' })">清除分类</button>
+          } @else {
+            <span class="muted small">点击分类筛选</span>
+          }
+        </div>
+        <div class="bar-list">
+          @for (item of overview.composition; track item.categoryId) {
+            <div
+              class="bar-row link-bar"
+              role="button"
+              tabindex="0"
+              (click)="filterCategory(item.categoryId)"
+              (keydown)="$event.preventDefault(); filterCategory(item.categoryId)"
+              (keydown)="$event.preventDefault(); filterCategory(item.categoryId)"
+            >
+              <div class="bar-label">
+                <span>{{ item.categoryName }}</span
+                ><strong>{{ formatNumber(item.watchCount) }}</strong>
+              </div>
+              <div class="bar-track"><span class="bar-fill" [style.width.%]="item.share * 100"></span></div>
+              <div class="bar-share">{{ (item.share * 100).toFixed(1) }}%</div>
+            </div>
+          }
+          @if (!overview.composition.length) {
+            <p class="empty-inline">当前筛选下没有数据。</p>
+          }
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-heading">
+          <div><h2>热门视频排行</h2></div>
+          <button class="text-link button-link" type="button" (click)="goExplore()">打开指标分析 →</button>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>视频</th>
+                <th>分类</th>
+                <th class="num">观看</th>
+                <th class="num">完播</th>
+                <th class="num">点赞率</th>
+                <th class="num">完播率</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (video of overview.topVideos; track video.videoId; let index = $index) {
+                <tr class="clickable-row" (click)="goExplore(video.videoId)">
+                  <td>
+                    <button class="rank button-link">
+                      <b>{{ index + 1 }}</b
+                      >{{ video.title }}
+                    </button>
+                  </td>
+                  <td>{{ video.categoryName }}</td>
+                  <td class="num">{{ formatNumber(video.watchCount) }}</td>
+                  <td class="num">{{ formatNumber(video.completeCount) }}</td>
+                  <td class="num">{{ formatPercent(video.likeRate) }}</td>
+                  <td class="num">{{ formatPercent(video.completeRate) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+    <section class="panel quality-panel">
+      <div class="panel-heading">
+        <div><h2>数据质量与对账</h2></div>
+        <dock-pill [status]="overview.quality.status" [label]="qualityLabel(overview.quality.status)" />
+      </div>
+      <div class="quality-grid">
+        <div>
+          <span>有效事件</span><strong>{{ formatNumber(overview.quality.accepted) }}</strong>
+        </div>
+        <div>
+          <span>链路尝试</span><strong>{{ formatNumber(overview.quality.attempts) }}</strong>
+        </div>
+        <div>
+          <span>失败链路</span
+          ><strong [class.danger]="overview.quality.failed > 0">{{ overview.quality.failed }}</strong>
+        </div>
+        <div>
+          <span>聚合总数</span><strong>{{ formatNumber(overview.quality.aggregateTotal) }}</strong>
+        </div>
+        <div>
+          <span>差异</span
+          ><strong [class.danger]="overview.quality.diff > 0">{{ overview.quality.diff }}</strong>
+        </div>
+        <div>
+          <span>最近对账</span><strong class="small">{{ formatDateTime(overview.quality.lastRunAt) }}</strong>
+        </div>
+      </div>
+      <div class="quality-actions">
+        <a class="text-link" routerLink="/pipeline" [queryParams]="{ tab: 'quality' }">去对账页处理 →</a>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-heading">
+        <div><h2>口径与规则</h2></div>
+        <span class="muted small"
+          >规则 v{{ overview.rule.version }} · 完播阈值 {{ overview.rule.config.completionThresholdPct }}% ·
+          观看去重 {{ overview.rule.config.viewDedupeMinutes }} 分钟</span
+        >
+      </div>
+      <details class="defs">
+        <summary>查看 7 个指标定义</summary>
+        <div class="def-grid">
+          @for (metric of overview.metricDefinitions; track metric.key) {
+            <div class="def-item">
+              <strong>{{ metric.name }}</strong
+              ><span class="code">{{ metric.key }}</span>
+              <p>{{ metric.description }}</p>
+            </div>
+          }
+        </div>
+      </details>
+    </section>
+    @if (diagnosis) {
+      <section class="panel diagnosis-panel">
+        <div class="panel-heading">
+          <div><h2>诊断任务</h2></div>
+          <dock-pill
+            [status]="diagnosis.status"
+            [label]="
+              diagnosis.status === 'ok' ? '完成' : diagnosis.status === 'warning' ? '有提醒' : '需处理'
+            "
+          />
+        </div>
+        <p class="diagnosis-summary">{{ diagnosis.summary }}</p>
+        <ol class="step-list">
+          @for (step of diagnosis.steps; track step.name; let index = $index) {
+            <li class="step-item">
+              <span class="step-index">{{ index + 1 }}</span>
+              <div>
+                <div class="step-title">
+                  {{ step.name }}
+                  <dock-pill
+                    [status]="step.status"
+                    [label]="step.status === 'ok' ? '通过' : step.status === 'warning' ? '提醒' : '异常'"
+                  />
+                </div>
+                <p>{{ step.detail }}</p>
+              </div>
+            </li>
+          }
+        </ol>
+        <div class="recommendations">
+          <strong>建议</strong>
+          <ul>
+            @for (item of diagnosis.recommendations; track item) {
+              <li>{{ item }}</li>
+            }
+          </ul>
+        </div>
+      </section>
+    }
+  }
+</div>

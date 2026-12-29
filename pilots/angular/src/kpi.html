@@ -1,0 +1,58 @@
+@let label = this.label();
+@let icon = this.icon();
+@let value = this.value();
+@let compare = this.compare();
+@let delta = this.delta();
+@let points = this.points();
+@let segments = this.segments();
+<button class="kpi-card" [class]="icon" [attr.aria-label]="label + ' ' + value + '，查看分析'">
+  <span class="kpi-label"
+    ><i><dock-icon [name]="icon" /></i>{{ label }}</span
+  ><strong class="kpi-value">{{ value }}</strong>
+  @if (compare) {
+    <span class="kpi-foot"
+      >较上期
+      @if (delta !== null) {
+        <b [class]="delta === 0 ? '' : delta > 0 !== (icon === 'dislike') ? 'up' : 'down'"
+          >{{ delta === 0 ? "" : delta > 0 ? "↑" : "↓" }} {{ Math.abs(delta).toFixed(1) }}%</b
+        >
+      } @else {
+        <span>—</span>
+      }
+    </span>
+  } @else {
+    <span class="kpi-foot">查看分析 ↗</span>
+  }
+  @if (points.length > 1) {
+    <svg class="spark" viewBox="0 0 100 44" aria-hidden="true">
+      <defs>
+        <linearGradient [id]="id" x2="0" y2="1">
+          <stop stop-color="currentColor" stop-opacity=".23" />
+          <stop offset="1" stop-color="currentColor" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+      @for (line of segments; track $index; let i = $index) {
+        <g>
+          <polygon
+            [attr.fill]="'url(#' + id + ')'"
+            [attr.points]="
+              line[0].split(',')[0] +
+              ',44 ' +
+              line.join(' ') +
+              ' ' +
+              line[line.length - 1].split(',')[0] +
+              ',44'
+            "
+          />
+          <polyline
+            [attr.points]="line.join(' ')"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linejoin="round"
+          />
+        </g>
+      }
+    </svg>
+  }
+</button>

@@ -1,0 +1,194 @@
+@let data = this.data();
+@let loading = this.loading();
+@let error = this.error();
+@let message = this.message();
+@let busy = this.busy();
+@let impact = this.impact();
+@let edit = this.edit();
+<div class="page-shell">
+  <header class="page-header">
+    <div>
+      <h1>口径治理</h1>
+      <p class="page-subtitle">调整统计规则，预览完播量变化并查看版本历史。</p>
+    </div>
+    <div class="header-actions">
+      <button class="secondary-button" type="button" [disabled]="busy" (click)="recalculate()">
+        重算当前版本
+      </button>
+    </div>
+  </header>
+  @if (message) {
+    <p class="inline-message" role="status">{{ message }}</p>
+  }
+  @if (!auth.analyst()) {
+    <p class="readonly-hint">
+      当前为只读模式。<button class="text-link button-link" type="button" (click)="auth.show()">
+        登录 analyst 账号
+      </button>
+      后可修改规则。
+    </p>
+  }
+  @if (loading) {
+    <dock-loading text="加载规则…" />
+  } @else if (error) {
+    <dock-error [message]="error" (retry)="load()" />
+  } @else if (data) {
+    <div class="two-column">
+      <section class="panel">
+        <div class="panel-heading">
+          <div>
+            <h2>当前规则 v{{ data.active.version }}</h2>
+          </div>
+          <dock-pill status="ok" label="已发布" />
+        </div>
+        <form class="rule-form" #config (submit)="$event.preventDefault()">
+          <label
+            ><span>完播阈值 %</span
+            ><input
+              [disabled]="busy"
+              required
+              [value]="edit.completionThresholdPct"
+              (input)="modify('completionThresholdPct', $any($event.target).valueAsNumber)"
+              type="number"
+              min="50"
+              max="100" /></label
+          ><label
+            ><span>观看去重窗口（分钟）</span
+            ><input
+              [disabled]="busy"
+              required
+              [value]="edit.viewDedupeMinutes"
+              (input)="modify('viewDedupeMinutes', $any($event.target).valueAsNumber)"
+              type="number"
+              min="1"
+              max="1440" /></label
+          ><label
+            ><span>点赞/点踩去重（小时）</span
+            ><input
+              [disabled]="busy"
+              required
+              [value]="edit.likeDedupeHours"
+              (input)="modify('likeDedupeHours', $any($event.target).valueAsNumber)"
+              type="number"
+              min="1"
+              max="168" /></label
+          ><label
+            ><span>单用户每日观看上限</span
+            ><input
+              [disabled]="busy"
+              required
+              [value]="edit.maxViewsPerUserPerDay"
+              (input)="modify('maxViewsPerUserPerDay', $any($event.target).valueAsNumber)"
+              type="number"
+              min="1"
+              max="1000" /></label
+          ><label
+            ><span>最小有效观看时长（ms）</span
+            ><input
+              [disabled]="busy"
+              required
+              [value]="edit.minWatchMs"
+              (input)="modify('minWatchMs', $any($event.target).valueAsNumber)"
+              type="number"
+              min="0"
+              max="600000"
+          /></label>
+        </form>
+        <div class="detail-actions">
+          <button
+            class="secondary-button"
+            type="button"
+            [disabled]="busy"
+            (click)="config.reportValidity() && preview()"
+          >
+            预览影响</button
+          ><button
+            class="secondary-button"
+            type="button"
+            [disabled]="busy"
+            (click)="config.reportValidity() && saveDraft()"
+          >
+            保存草稿</button
+          ><button
+            class="primary-button"
+            type="button"
+            [disabled]="busy"
+            (click)="config.reportValidity() && publish()"
+          >
+            发布并重算
+          </button>
+        </div>
+        @if (impact) {
+          <div class="impact-box" role="status">
+            <strong>完播量变化预览</strong>
+            <div class="impact-compare">
+              <div>
+                当前阈值 {{ impact.thresholdBefore }}%<strong
+                  >{{ formatNumber(impact.beforeCompleteCount) }} 次</strong
+                >
+              </div>
+              <div>
+                新阈值 {{ impact.thresholdAfter }}%<strong
+                  >{{ formatNumber(impact.afterCompleteCount) }} 次</strong
+                >
+              </div>
+            </div>
+            <p>共影响 {{ formatNumber(impact.affectedViews) }} 次观看的完播判定。</p>
+            <p class="muted small">发布后会重建对应规则版本的日聚合；旧版本仍保留在版本历史中。</p>
+          </div>
+        }
+      </section>
+      <section class="panel">
+        <div class="panel-heading">
+          <div><h2>指标定义</h2></div>
+          <span class="muted small">{{ data.metrics.length }} 个</span>
+        </div>
+        <ul class="metric-list">
+          @for (metric of data.metrics; track metric.key) {
+            <li>
+              <div>
+                <strong>{{ metric.name }}</strong
+                ><span class="code">{{ metric.key }}</span>
+              </div>
+              <p>{{ metric.description }}</p>
+            </li>
+          }
+        </ul>
+      </section>
+    </div>
+    <section class="panel">
+      <div class="panel-heading">
+        <div><h2>版本历史</h2></div>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>版本</th>
+              <th>状态</th>
+              <th>完播阈值</th>
+              <th>创建时间</th>
+              <th>发布时间</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (version of data.versions; track version.id) {
+              <tr>
+                <td>v{{ version.version }}</td>
+                <td>
+                  <dock-pill
+                    [status]="version.status === 'published' ? 'ok' : 'draft'"
+                    [label]="version.status === 'published' ? '已发布' : '草稿'"
+                  />
+                </td>
+                <td>{{ version.config.completionThresholdPct }}%</td>
+                <td>{{ formatDateTime(version.createdAt) }}</td>
+                <td>{{ formatDateTime(version.publishedAt) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>

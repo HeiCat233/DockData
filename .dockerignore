@@ -6,3 +6,5 @@ data
 .playwright-mcp
 coverage
 *.log
+**/.angular/
+**/dist-vue/

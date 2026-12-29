@@ -28,7 +28,7 @@ export function buildQuery(query?: RequestOptions['query']): string {
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const mode = import.meta.env.VITE_API_MODE || (import.meta.env.PROD ? 'real' : 'mock');
+  const mode = import.meta.env.VITE_API_MODE || (import.meta.env.PROD || import.meta.env.MODE === 'real' ? 'real' : 'mock');
   if (mode === 'mock') {
     const { mockRequest } = await import('../mocks');
     return mockRequest<T>(path, options);

@@ -1,0 +1,293 @@
+@let q = filters();
+@let video = q.dimension === "video";
+<div class="page-shell">
+  <header class="page-header">
+    <div>
+      <h1>指标分析</h1>
+      <p class="page-subtitle">按分类或视频对比趋势，查看单个视频的表现。</p>
+    </div>
+    <div class="header-actions">
+      <button class="secondary-button" [disabled]="loading() || !!error()" (click)="exportRows()">
+        导出当前表 CSV
+      </button>
+      <a class="secondary-button" routerLink="/report">返回报告</a>
+    </div>
+  </header>
+  <section class="filter-bar" aria-label="分析筛选">
+    <label
+      ><span>指标</span
+      ><select #metric (change)="change({ metric: $any(metric.value) })">
+        @for (key of metrics; track key) {
+          <option [value]="key" [selected]="key === q.metric">{{ names[key] }}</option>
+        }
+      </select></label
+    >
+    <label
+      ><span>维度</span
+      ><select #dim [value]="q.dimension" (change)="change({ dimension: $any(dim.value) })">
+        <option value="category">一级分类</option>
+        <option value="video">视频</option>
+      </select></label
+    >
+    <label
+      ><span>时间范围</span
+      ><select #range [value]="q.range" (change)="change({ range: range.value })">
+        <option value="7d">近 7 天</option>
+        <option value="30d">近 30 天</option>
+        <option value="90d">近 90 天</option>
+      </select></label
+    >
+    <label
+      ><span>时间粒度</span
+      ><select #grain [value]="q.granularity" (change)="change({ granularity: $any(grain.value) })">
+        <option value="day">按天</option>
+        <option value="week">按周</option>
+        <option value="month">按月</option>
+      </select></label
+    >
+    <label
+      ><span>分类</span
+      ><select #category (change)="change({ categoryId: category.value })">
+        <option value="" [selected]="!q.categoryId">全部分类</option>
+        @for (c of categories(); track c.id) {
+          <option [value]="c.id" [selected]="q.categoryId === c.id.toString()">
+            {{ c.level === 2 ? "　" : "" }}{{ c.name }}
+          </option>
+        }
+      </select></label
+    >
+    @if (!comparing()) {
+      <label class="checkbox-label"
+        ><input
+          type="checkbox"
+          #prev
+          [checked]="q.compare === '1'"
+          (change)="change({ compare: prev.checked ? '1' : '0' })"
+        /><span>对比上期</span></label
+      >
+    }
+    @if (categoryError()) {
+      <button class="button-link text-link" (click)="loadCategories()">重新加载分类</button>
+    }
+  </section>
+  <section class="compare-tools" aria-label="联动设置">
+    @if (!video) {
+      <button class="primary-button" (click)="change({ dimension: 'video' })">多视频对比</button>
+    } @else {
+      <strong>视频对比 · {{ picked().length }}/4</strong>
+      @if (!comparing()) {
+        <span class="muted small">在明细中勾选 2 至 4 条视频</span>
+      }
+      @for (r of selected(); track r.id) {
+        <button class="pick-chip" [title]="r.name" (click)="toggle(r.id)" [disabled]="loading()">
+          <i [style.background]="colors[$index]"></i><span>{{ r.name }}</span> ×
+        </button>
+      }
+      @if (comparing()) {
+        <button
+          class="text-link button-link"
+          [disabled]="loading() || !!error() || lineLoading() || lineError()"
+          (click)="exportComparison()"
+        >
+          导出对比 CSV
+        </button>
+      }
+    }
+    @if (q.day) {
+      <button class="pick-chip" (click)="chooseDay(q.day)">{{ q.day }} ×</button>
+    }
+    @if (picked().length || q.day || q.categoryId || anomaly()) {
+      <button class="text-link button-link" (click)="reset()">清除联动</button>
+    }
+  </section>
+  @if (loading()) {
+    <div class="loading-lines" role="status">正在获取分析数据…</div>
+  } @else if (error()) {
+    <div class="error-block" role="alert">
+      <strong>加载失败</strong>
+      <p>{{ error() }}</p>
+      <button class="secondary-button" (click)="load()">重试</button>
+    </div>
+  } @else if (series(); as s) {
+    <section class="panel chart-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>{{ names[q.metric] }}{{ comparing() ? " · 视频对比" : "趋势" }}</h2>
+          @if (q.granularity === "day") {
+            <span class="muted small">点击图表或按方向键后回车，查看当日明细</span>
+          }
+        </div>
+        <span class="muted small"
+          >{{ comparing() ? "区间汇总 · 点击数值突出曲线 · " : "" }}{{ s.from }} → {{ s.to }}</span
+        >
+      </div>
+      @if (lineLoading()) {
+        <div class="loading-lines" role="status">正在对齐视频趋势…</div>
+      } @else if (lineError()) {
+        <div class="error-block" role="alert">
+          视频趋势加载失败 <button class="secondary-button" (click)="loadLines()">重试</button>
+        </div>
+      } @else {
+        <dock-chart
+          [lines]="lines()"
+          [labels]="labels()"
+          [selectable]="q.granularity === 'day'"
+          [selected]="q.day"
+          [percent]="percentage()"
+          [highlight]="focus()"
+          (picked)="chooseDay($event)"
+        />
+      }
+      @if (comparing()) {
+        <div class="score-grid">
+          @for (r of selected(); track r.id; let i = $index) {
+            @let score = scores()[i];
+            <button
+              [style.border-color]="colors[i]"
+              [attr.aria-pressed]="focus() === i"
+              (click)="focus.set(focus() === i ? undefined : i)"
+            >
+              <span [title]="r.name">{{ r.name }}</span
+              ><strong>{{ percentage() ? pct(score) : num(score) }}</strong>
+              <small [class.winner]="score !== null && score === best()">{{ gap(score) }}</small>
+            </button>
+          }
+        </div>
+      }
+    </section>
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <h2>{{ video ? "视频" : "一级分类" }}明细{{ q.day ? " · " + q.day : "" }}</h2>
+        </div>
+        <div class="inline-controls">
+          @if (video && !q.day) {
+            <label class="checkbox-label"
+              ><input type="checkbox" #flag [checked]="anomaly()" (change)="anomaly.set(flag.checked)" /><span
+                >只看异常（≥100 次观看）</span
+              ></label
+            >
+          }
+          <label
+            ><span class="sr-only">排序</span
+            ><select #order [value]="sort()" (change)="sort.set($any(order.value))">
+              <option value="watchCount">按观看数</option>
+              <option value="completeRate">按完播率</option>
+              <option value="likeRate">按点赞率</option>
+            </select></label
+          >
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              @if (video) {
+                <th>对比</th>
+              }
+              <th>名称</th>
+              @for (
+                name of ["观看数", "点赞数", "点踩数", "完播数", "点赞率", "点踩率", "完播率"];
+                track name
+              ) {
+                <th class="num">{{ name }}</th>
+              }
+              @if (video) {
+                <th></th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of filtered(); track r.id) {
+              @let chosen = picked().includes(r.id);
+              <tr class="clickable-row" [class.chosen]="chosen" (click)="open(r)">
+                @if (video) {
+                  <td (click)="$event.stopPropagation()">
+                    <input
+                      type="checkbox"
+                      [attr.aria-label]="'对比 ' + r.name"
+                      [value]="r.id"
+                      [checked]="chosen"
+                      [disabled]="picked().length >= 4 && !chosen"
+                      (change)="toggle(r.id)"
+                    />
+                  </td>
+                }
+                <td>
+                  <button class="button-link text-link">{{ r.name }}</button>
+                  @if (r.meta) {
+                    <span class="muted small meta-text">{{ r.meta }}</span>
+                  }
+                </td>
+                <td class="num">{{ num(r.watchCount) }}</td>
+                <td class="num">{{ num(r.likeCount) }}</td>
+                <td class="num">{{ num(r.dislikeCount) }}</td>
+                <td class="num">{{ num(r.completeCount) }}</td>
+                <td class="num">{{ pct(r.likeRate) }}</td>
+                <td class="num">{{ pct(r.dislikeRate) }}</td>
+                <td class="num">{{ pct(r.completeRate) }}</td>
+                @if (video) {
+                  <td><button class="text-link button-link">查看趋势</button></td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (!filtered().length) {
+        <p class="empty-inline">当前筛选下没有行数据。</p>
+      }
+    </section>
+  }
+  <dialog #drawer class="drawer-backdrop" aria-labelledby="detail-title" (cancel)="close()" (click)="close()">
+    <aside class="drawer-panel" (click)="$event.stopPropagation()">
+      <button class="modal-close" aria-label="关闭视频详情" (click)="close()">×</button>
+      @if (detail(); as row) {
+        <h2 id="detail-title">{{ row.name }}</h2>
+        @if (flags()) {
+          <div class="video-alert">{{ flags() }}</div>
+        }
+        <p class="muted">
+          {{ q.day ? q.day + " · " : "" }}{{ row.meta }} · 观看 {{ num(row.watchCount) }} · 完播率
+          {{ pct(row.completeRate) }}
+        </p>
+        @let included = picked().includes(row.id);
+        <button
+          class="secondary-button"
+          [disabled]="picked().length >= 4 && !included"
+          (click)="toggle(row.id); close()"
+        >
+          {{ included ? "移出对比" : picked().length >= 4 ? "已选满 4 条" : "加入对比" }}
+        </button>
+        <p class="muted small">区间趋势 · {{ names[q.metric] }}</p>
+        @if (detailBusy()) {
+          <p role="status">加载视频趋势…</p>
+        } @else if (detailError()) {
+          <button class="secondary-button" (click)="open(row)">加载失败，重试</button>
+        } @else {
+          <dock-chart
+            [percent]="percentage()"
+            [labels]="labels()"
+            [lines]="detailLines()"
+            [selected]="q.day"
+            [height]="220"
+          />
+        }
+        <div class="drawer-metrics">
+          <div>
+            <span>观看数</span><strong>{{ num(row.watchCount) }}</strong>
+          </div>
+          <div>
+            <span>点赞率</span><strong>{{ pct(row.likeRate) }}</strong>
+          </div>
+          <div>
+            <span>点踩率</span><strong>{{ pct(row.dislikeRate) }}</strong>
+          </div>
+          <div>
+            <span>完播率</span><strong>{{ pct(row.completeRate) }}</strong>
+          </div>
+        </div>
+      }
+    </aside>
+  </dialog>
+</div>
