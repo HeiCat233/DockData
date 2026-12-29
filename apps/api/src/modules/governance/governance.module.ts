@@ -13,6 +13,7 @@ import { DEFAULT_RULE_CONFIG } from '@dock/contracts';
 import { DatabaseService } from '../../shared/database.service';
 import { ApiError } from '../../shared/errors';
 import { rebuildAggregates } from '../../shared/aggregates';
+import { Roles } from '../../shared/roles.decorator';
 
 interface RuleRow {
   id: number;
@@ -205,16 +206,19 @@ export class GovernanceController {
   }
 
   @Post('draft')
+  @Roles('analyst')
   draft(@Body() body: RuleConfig): RuleVersion {
     return this.governance.draft(body);
   }
 
   @Post(':id/impact')
+  @Roles('analyst')
   impact(@Param('id') id: string, @Body() body: RuleConfig): RuleImpact {
     return this.governance.impact(Number(id), body);
   }
 
   @Post(':id/publish')
+  @Roles('analyst')
   publish(@Param('id') id: string) {
     return this.governance.publish(Number(id));
   }
