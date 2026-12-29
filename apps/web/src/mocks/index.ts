@@ -349,7 +349,8 @@ function breakdown(query: Record<string, string | undefined>): BreakdownResponse
   const metric = (METRIC_KEYS.includes((query.metric || 'watch_count') as MetricKey) ? query.metric : 'watch_count') as MetricKey;
   const days = rangeDays(query.range);
   const current = rangeFromEnd(days);
-  const rows = filterDaily(current.from, current.to, query.categoryId);
+  const rows = filterDaily(current.from, current.to, query.categoryId)
+    .filter(row => !query.day || row.date === query.day);
   if (query.dimension === 'video') {
     const map = new Map<number, Daily[]>();
     for (const row of rows) {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { refreshNotices } from '../composables/noticeRefresh';
 import Icon from '../components/Icon.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -18,7 +19,7 @@ const auth = useAuth();
 const tab = ref<'pipeline' | 'quality'>(route.query.tab === 'quality' ? 'quality' : 'pipeline');
 const traces = ref<Trace[]>([]);
 const traceTotal = ref(0);
-const statusFilter = ref('');
+const statusFilter = ref(route.query.status === 'failed' ? 'failed' : '');
 const page = ref(1);
 const pageSize = 10;
 const selectedTrace = ref<Trace | null>(null);
@@ -90,6 +91,7 @@ async function simulate(scenario: Scenario) {
   message.value = '';
   try {
     const trace = await api.simulate(scenario);
+    refreshNotices();
     if (trace.status === 'failed') tab.value = 'quality' === tab.value ? tab.value : 'pipeline';
     selectedTrace.value = trace;
     message.value = `已生成场景「${SCENARIOS.find((s) => s.key === scenario)?.label}」：${traceStatusLabel[trace.status] || trace.status}`;
@@ -107,6 +109,7 @@ async function submitEvent() {
   message.value = '';
   try {
     const trace = await api.ingest({ ...form.value, watchMs: Number(form.value.watchMs) });
+    refreshNotices();
     selectedTrace.value = trace;
     message.value = `已提交事件 ${trace.eventId}：${traceStatusLabel[trace.status] || trace.status}`;
     await loadTraces();
@@ -121,6 +124,7 @@ async function replay() {
   replayLoading.value = true;
   try {
     const trace = await api.replay(selectedTrace.value.traceId);
+    refreshNotices();
     selectedTrace.value = trace;
     message.value = `重放完成：${traceStatusLabel[trace.status] || trace.status}（attempt ${trace.attempt}）`;
     await loadTraces();
@@ -137,6 +141,7 @@ async function runRecon() {
   reconLoading.value = true;
   try {
     recon.value = await api.runReconciliation();
+    refreshNotices();
     message.value = `对账完成：${recon.value.status === 'pass' ? '通过' : recon.value.status === 'warning' ? '有异常待处理' : '失败'}`;
   } catch (e) {
     message.value = e instanceof Error ? e.message : '对账失败';

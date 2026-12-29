@@ -1,4 +1,4 @@
-import { Controller, Get, Injectable, Module, Query } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Injectable, Module, Query } from '@nestjs/common';
 import type {
   BreakdownResponse,
   BreakdownRow,
@@ -246,7 +246,12 @@ export class AnalyticsService {
     const rangeDays = parseRangeDays(query.range);
     const anchor = this.anchor(active.id);
     const current = rangeFromEnd(anchor, rangeDays);
-    const rows = this.rows(active.id, current.from, current.to, { categoryId: query.categoryId });
+    const day = query.day;
+    if (day !== undefined && (
+      !/^\d{4}-\d{2}-\d{2}$/.test(day) || day < current.from || day > current.to ||
+      !Number.isFinite(Date.parse(day)) || new Date(day).toISOString().slice(0, 10) !== day
+    )) throw new BadRequestException('日期必须在当前统计周期内');
+    const rows = this.rows(active.id, day ?? current.from, day ?? current.to, { categoryId: query.categoryId });
     const categories = new Map(
       this.db.query<CategoryRow>('SELECT id, parent_id, name FROM categories').map((c) => [c.id, c.name]),
     );

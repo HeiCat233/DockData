@@ -55,6 +55,10 @@ const totals = [
   { field: 'dislikeCount', key: 'watch_dislike_count', label: '点踩量' },
 ] as const;
 const periods = { day: '日', week: '周', month: '月' };
+function filterCategory(id: number) {
+  categoryId.value = categoryId.value === String(id) ? '' : String(id);
+}
+
 function goExplore(videoId?: number, metric?: string) {
   router.push({
     path: '/explore',
@@ -85,7 +89,7 @@ function syncUrl() {
 let requestId = 0;
 async function load() {
   const id = ++requestId;
-  loading.value = !overview.value;
+  loading.value = true;
   error.value = '';
   try {
     const result = await api.overview({
@@ -113,8 +117,8 @@ async function loadCategories() {
 
 async function runDiagnosis() {
   diagnosisLoading.value = true;
+  const id = requestId;
   try {
-    const id = requestId;
     const result = await api.diagnosis({
       range: range.value,
       granularity: granularity.value as 'day' | 'week' | 'month',
@@ -126,6 +130,7 @@ async function runDiagnosis() {
     await nextTick();
     document.querySelector('.diagnosis-panel')?.scrollIntoView({ block: 'start' });
   } catch (e) {
+    if (id !== requestId) return;
     diagnosis.value = null;
     error.value = e instanceof Error ? e.message : '诊断失败';
   } finally {
@@ -144,7 +149,7 @@ async function copyLink() {
 }
 
 function exportCsv() {
-  if (!overview.value) return;
+  if (!overview.value || loading.value || error.value) return;
   const rows: Array<Array<string | number | null | undefined>> = [
     ['日期', '观看数', '点赞数', '点踩数', '完播数', '点赞率', '点踩率', '完播率'],
     ...overview.value.trend.map((point) => [
@@ -183,7 +188,7 @@ onMounted(async () => {
         <button class="secondary-button" @click="copyLink">
           <Icon name="share" />{{ copied ? '已复制' : '分享报告' }}
         </button>
-        <button class="secondary-button" @click="exportCsv" :disabled="!overview">
+        <button class="secondary-button" @click="exportCsv" :disabled="!overview || loading || !!error">
           <Icon name="download" />导出 CSV
         </button>
         <button class="primary-button" :disabled="diagnosisLoading" @click="runDiagnosis">
@@ -213,7 +218,7 @@ onMounted(async () => {
       <label class="compare"
         ><input v-model="compare" type="checkbox" true-value="1" false-value="0" />对比上期</label
       >
-      <span v-if="overview" class="calendar"
+      <span v-if="overview && !loading && !error" class="calendar"
         ><Icon name="date" />{{ overview.range.from }} 至 {{ overview.range.to }}</span
       >
     </section>
@@ -239,7 +244,7 @@ onMounted(async () => {
       </section>
       <section class="panel chart-panel">
         <div class="panel-heading">
-          <h2>观看与完播趋势</h2>
+          <div><h2>观看与完播趋势</h2><span v-if="granularity === 'day'" class="muted small">选择日期查看当日视频</span></div>
           <div class="segments period">
             <button
               v-for="(name, key) in periods"
@@ -257,6 +262,8 @@ onMounted(async () => {
             { name: '观看量', values: overview.trend.map((p) => p.watchCount) },
             { name: '完播量', values: overview.trend.map((p) => p.completeCount) },
           ]"
+          :selectable="granularity === 'day'"
+          @select="day => router.push({ path: '/explore', query: { day, range, categoryId: categoryId || undefined, dimension: 'video' } })"
           :height="252"
         />
         <div class="totals">
@@ -271,10 +278,13 @@ onMounted(async () => {
             <div>
               <h2>分类观看占比</h2>
             </div>
-            <span class="muted small">按观看数量</span>
+            <button v-if="categoryId" class="text-link button-link" @click="categoryId = ''">清除分类</button>
+            <span v-else class="muted small">点击分类筛选</span>
           </div>
           <div class="bar-list">
-            <div v-for="item in overview.composition" :key="item.categoryId" class="bar-row">
+            <div v-for="item in overview.composition" :key="item.categoryId" class="bar-row link-bar" role="button" tabindex="0"
+              @click="filterCategory(item.categoryId)" @keydown.enter.prevent="filterCategory(item.categoryId)"
+              @keydown.space.prevent="filterCategory(item.categoryId)">
               <div class="bar-label">
                 <span>{{ item.categoryName }}</span
                 ><strong>{{ formatNumber(item.watchCount) }}</strong>

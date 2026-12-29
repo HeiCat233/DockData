@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { refreshNotices } from '../composables/noticeRefresh';
 import { watch, onMounted, reactive, ref } from 'vue';
 import type { RuleConfig, RuleImpact, RuleListResponse, RuleVersion } from '@dock/contracts';
 import { api } from '../api';
@@ -89,6 +90,7 @@ async function publish() {
     let target = draft.value;
     if (!target) target = await api.draftRule({ ...edit });
     const result = await api.publishRule(target.id);
+    refreshNotices();
     data.value = await api.rules();
     applyActive(result.active);
     draft.value = null;
@@ -107,6 +109,7 @@ async function recalculate() {
   busy.value = true;
   try {
     const result = await api.recalculate(data.value?.active.id);
+    refreshNotices();
     message.value = `重算完成：${JSON.stringify(result.result)}`;
   } catch (e) {
     message.value = e instanceof Error ? e.message : '重算失败';

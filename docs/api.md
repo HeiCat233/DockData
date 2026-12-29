@@ -27,7 +27,7 @@
 |---|---|---|
 | GET | `/api/report/overview` | `range=7d\|30d\|90d`, `granularity=day\|week\|month`, `categoryId`, `compare=0\|1` |
 | GET | `/api/analysis/series` | `metric`, `range`, `granularity`, `categoryId`, `videoId`, `compare` |
-| GET | `/api/analysis/breakdown` | `metric`, `dimension=category\|video`, `range`, `categoryId` |
+| GET | `/api/analysis/breakdown` | `metric`, `dimension=category\|video`, `range`, `categoryId`, `day`（可选，YYYY-MM-DD，须位于所选周期内，越界或格式错误返回 400） |
 | POST | `/api/report/diagnosis` | 同 overview 查询参数，返回步骤/结论/建议 |
 
 `ReportOverview` 关键字段：`range`、`kpis`、`previousKpis`、`trend`、`composition`、`topVideos`、`quality`、`rule`、`metricDefinitions`。

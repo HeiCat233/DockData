@@ -7,9 +7,17 @@ const props = withDefaults(
     series: { name: string; color?: string; values: (number | null)[] }[];
     height?: number;
     percent?: boolean;
+    highlight?: number;
+    selectable?: boolean;
+    selected?: string;
   }>(),
   { height: 250 },
 );
+const emit = defineEmits<{ select: [bucket: string] }>();
+function choose() {
+  if (props.selectable && active.value !== null) emit('select', props.labels[active.value]);
+}
+const marker = computed(() => props.selected ? props.labels.indexOf(props.selected) : -1);
 const uid = useId();
 const box = ref<HTMLElement>();
 const width = ref(820);
@@ -70,7 +78,7 @@ const plots = computed(() =>
     };
   }),
 );
-function move(e: PointerEvent) {
+function move(e: MouseEvent) {
   const offset = e.clientX - (e.currentTarget as SVGElement).getBoundingClientRect().left;
   const last = props.labels.length - 1;
   active.value = Math.max(
@@ -85,7 +93,7 @@ function step(n: number) {
 <template>
   <div class="chart-wrap" ref="box">
     <div class="chart-legend">
-      <span class="legend-item" v-for="s in plots" :key="s.name"
+      <span class="legend-item" v-for="(s,i) in plots" :key="i"
         ><i class="legend-dot" :style="{ background: s.color }" />{{ s.name }}</span
       >
     </div>
@@ -97,6 +105,8 @@ function step(n: number) {
         role="img"
         tabindex="0"
         :aria-label="series.map((s) => s.name).join('、') + '趋势，使用左右键查看各期数据'"
+        @click="move($event); choose()"
+        @keydown.enter.prevent="choose"
         @pointermove="move"
         @pointerdown="move"
         @pointerleave="active = null"
@@ -127,7 +137,7 @@ function step(n: number) {
         >
           {{ labels[i].length === 10 ? labels[i].slice(5) : labels[i] }}
         </text>
-        <g v-for="(s, i) in plots" :key="s.name" :color="s.color">
+        <g v-for="(s, i) in plots" :key="i" :color="s.color" :opacity="highlight == null || highlight === i ? 1 : 0.2">
           <defs>
             <linearGradient :id="uid + '-' + i" x2="0" y2="1">
               <stop stop-color="currentColor" stop-opacity=".17" />
@@ -140,7 +150,7 @@ function step(n: number) {
               :d="part.d"
               stroke="currentColor"
               fill="none"
-              stroke-width="2.5"
+              :stroke-width="highlight === i ? 3.5 : 2.5"
               stroke-linejoin="round"
               stroke-linecap="round"
             />
@@ -156,6 +166,8 @@ function step(n: number) {
             />
           </g>
         </g>
+        <line v-if="marker >= 0" :x1="x(marker)" :x2="x(marker)" y1="8" :y2="bottom"
+          stroke="var(--accent)" stroke-width="2" opacity=".65" />
         <g v-if="active !== null">
           <line
             :x1="x(active)"
@@ -188,8 +200,8 @@ function step(n: number) {
         }"
       >
         {{ labels[active] }}
-        <div v-for="s in series" :key="s.name">
-          {{ s.name }} <strong>{{ fmt(s.values[active]) }}</strong>
+        <div v-for="(s,i) in series" :key="i">
+          <span>{{ s.name }}</span> <strong>{{ fmt(s.values[active]) }}</strong>
         </div>
       </div>
     </div>
@@ -205,7 +217,7 @@ function step(n: number) {
           </thead>
           <tbody>
             <tr v-for="(label, index) in labels" :key="label">
-              <td>{{ label }}</td>
+              <td><button v-if="selectable" class="text-link button-link" @click="emit('select', label)">{{ label }}</button><template v-else>{{ label }}</template></td>
               <td v-for="item in series" :key="item.name">{{ fmt(item.values[index]) }}</td>
             </tr>
           </tbody>

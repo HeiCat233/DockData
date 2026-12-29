@@ -33,6 +33,7 @@ export interface SeriesQuery extends OverviewQuery {
 }
 
 export interface BreakdownQuery extends OverviewQuery {
+  day?: string;
   metric?: MetricKey | string;
   dimension?: 'category' | 'video';
 }

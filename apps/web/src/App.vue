@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
+import AlertCenter from './components/AlertCenter.vue';
 import LoginModal from './components/LoginModal.vue';
 import Icon from './components/Icon.vue';
 import { useAuth } from './composables/useAuth';
@@ -9,6 +10,7 @@ const loginOpen = auth.loginOpen;
 const route = useRoute();
 const nav = { report: '指标报告', explore: '指标分析', pipeline: '链路实验室', rules: '口径治理' };
 const open = ref(false);
+const revision = ref(0);
 function getTheme() {
   try {
     const theme = window.localStorage?.getItem('dock-theme');
@@ -64,6 +66,7 @@ onMounted(() => void auth.loadMe());
         >
           <Icon :name="dark ? 'sun' : 'moon'" />
         </button>
+        <AlertCenter @revisit="revision++" />
         <template v-if="auth.isLoggedIn.value">
           <span class="user-chip" :title="auth.user.value?.role">{{
             auth.user.value?.displayName
@@ -92,6 +95,6 @@ onMounted(() => void auth.loadMe());
       </div>
     </div>
   </header>
-  <main class="wrap" id="main" @click="open = false"><RouterView /></main>
+  <main class="wrap" id="main" @click="open = false"><RouterView :key="revision" /></main>
   <LoginModal v-model:open="loginOpen" />
 </template>
