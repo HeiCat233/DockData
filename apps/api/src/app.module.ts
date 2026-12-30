@@ -11,7 +11,10 @@ import { ReconciliationModule } from './modules/reconciliation/reconciliation.mo
 import { ReportingModule } from './modules/reporting/reporting.module';
 import { OpsModule } from './modules/ops/ops.module';
 
+import { CreatorController } from './douyin';
+
 @Module({
+  controllers: [CreatorController],
   imports: [
     DatabaseModule,
     AuthModule,

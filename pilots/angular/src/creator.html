@@ -1,0 +1,245 @@
+<div class="page-shell report">
+  <header class="page-header">
+    <div class="report-title">
+      <h1>
+        {{page()==='/pipeline'?'数据管理':page()==='/rules'?'指标口径':page()==='/explore'?'作品分析':'数据概览'}}
+      </h1>
+      <span class="tag">抖音 · 真实数据</span>
+    </div>
+    <div class="header-actions">
+      @if(page()==='/report'&&days().length){<button class="secondary-button" (click)="csv()">
+        导出 CSV</button
+      >}
+      <button class="primary-button" (click)="openAlerts()">预警中心 · {{alerts().length}}</button>
+    </div>
+  </header>
+  @if(error()){
+  <p class="form-error" role="alert">
+    {{error()}} <button class="text-link" (click)="load()">重新读取</button>
+  </p>
+  } @if(busy()){
+  <p role="status">正在核对数据…</p>
+  } @if(page()==='/pipeline'){
+  <section class="panel">
+    <h2>导入抖音 Excel</h2>
+    <p>
+      可同时选择「作品列表」和多期「短视频全量指标」。仅导入同一个账号，按发布日期与具体时刻识别作品，按统计日期更新日报。
+    </p>
+    <p class="muted">
+      仅在本机解析。保留编号、日期和统计值，丢弃标题、权限和具体时刻。每批最多 10 份，共 740 KB。
+    </p>
+    @if(api.analyst()){
+    <input #upload type="file" accept=".xlsx" multiple hidden (change)="load(upload)" />
+    <button class="primary-button" [disabled]="busy()" (click)="upload.click()">
+      选择 Excel 并导入
+    </button>
+    }@else{<button class="secondary-button" (click)="api.show()">登录分析账号后导入</button>}
+    <p role="status">{{message()}}</p>
+  </section>
+  <section class="panel">
+    <h2>数据质量</h2>
+    <p>
+      {{data().items.length}} 条作品 · {{data().days.length}} 份日报 · {{issues().length}} 条核对提示
+    </p>
+    <p class="muted">
+      负数原样计入报表合计，异常点不参与趋势绘制和预警计算。缺失值显示为「—」，零值照常保留。
+    </p>
+    @for(i of issues();track $index){
+    <div class="note">{{i}}</div>
+    }
+  </section>
+  }@else if(page()==='/rules'){
+  <section class="panel">
+    <h2>统计范围</h2>
+    <p>
+      账号趋势按统计日期汇总。作品列表为导出时的累计表现，不随日报的日期筛选变化。不同周期的完播率不直接相加或平均。
+    </p>
+    <h2>作品横向对比</h2>
+    <p>
+      视频比较完播率和点赞率，图文比较点赞率和收藏率。点赞率 = 点赞量 ÷ 播放量，收藏率 = 收藏量 ÷
+      播放量。完播率与 5 秒完播率分别取自原表。
+    </p>
+    <p>
+      每条作品至少 100 次播放。排除自身和指标缺失的记录后，至少有 5
+      条同类作品，且中位数大于零时，低于该中位数 70% 的指标触发预警。
+    </p>
+    <h2>账号每日预警</h2>
+    <p>
+      用前 7 个连续自然日作参照。播放量达到均值两倍或降至一半，且相差至少 20
+      次时提示。当天与参照期各有至少 100 次播放，且当天点赞率低于参照期的 70% 时提示。
+    </p>
+    <p class="muted">核对提示见数据管理。模拟数据使用独立的事件和规则版本。</p>
+  </section>
+  }@else if(page()==='/explore'){
+  <section class="panel">
+    <div class="row">
+      <h2>作品对比 · {{chosen().length}} / 4</h2>
+      <button class="text-link button-link" (click)="chosen.set([])">清空选择</button>
+    </div>
+    @if(!compare().length){
+    <p class="muted">从下方选择最多 4 条作品，逐项对比累计表现。切换体裁后可继续选择。</p>
+    } @else{
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>累计指标</th>
+            @for(w of compare();track w.name){
+            <th><button class="text-link button-link" (click)="toggle(w)">{{w.name}} ×</button></th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for(k of comparisons;track k){
+          <tr>
+            <td>{{titles[k]}}</td>
+            @for(w of compare();track w.name){
+            <td>
+              {{fmt(value(w,k),k)}}
+              <div class="track"><i [style.width.%]="width(w,k,compare())"></i></div>
+            </td>
+            }
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    }
+  </section>
+  <section class="panel">
+    <div class="row">
+      <div class="segments">
+        @for(t of ['全部','视频','图文'];track t){<button
+          [attr.aria-pressed]="type()===t"
+          (click)="type.set(t)"
+        >
+          {{t}}</button
+        >}
+      </div>
+      <label
+        >降序排列
+        <select #order [value]="sort()" (change)="sort.set($any(order.value))">
+          @for(k of comparisons;track k){
+          <option [value]="k">{{titles[k]}}</option>
+          }
+        </select></label
+      >
+    </div>
+    <p class="muted">共 {{works().length}} 条 · 截至导出时的作品累计统计</p>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>对比</th>
+            <th>作品</th>
+            <th>体裁</th>
+            <th>发布日期</th>
+            @for(k of columns();track k){
+            <th>{{titles[k]}}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for(w of works();track w.name){
+          <tr [class.chosen]="chosen().includes(w.name)">
+            <td>
+              <input
+                type="checkbox"
+                [attr.aria-label]="w.name"
+                [checked]="chosen().includes(w.name)"
+                [disabled]="chosen().length>=4&&!chosen().includes(w.name)"
+                (change)="toggle(w)"
+              />
+            </td>
+            <td>{{w.name}}</td>
+            <td>{{w.type}}</td>
+            <td>{{w.date}}</td>
+            @for(k of columns();track k){
+            <td>{{fmt(value(w,k),k)}}</td>
+            }
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if(!works().length){
+    <p>暂无匹配作品。<a routerLink="/pipeline">导入作品列表</a></p>
+    }
+  </section>
+  }@else{ @if(days().length){
+  <section class="ranges">
+    <div class="segments">
+      @for(n of [7,30,90];track n){<button
+        [attr.aria-pressed]="range()===n"
+        (click)="range.set(n);selected.set('')"
+      >
+        近 {{n}} 天</button
+      >}
+    </div>
+    <span class="muted">{{labels()[0]}} 至 {{labels().at(-1)}} · 截至最新日报</span>
+  </section>
+  <div class="metrics">
+    @for(k of totals;track k){<button [attr.aria-pressed]="metric()===k" (click)="metric.set(k)">
+      {{titles[k]}}<strong>{{fmt(total(k),k)}}</strong></button
+    >}
+  </div>
+  <section class="panel">
+    <div class="row">
+      <h2>每日趋势</h2>
+      <select aria-label="趋势指标" #pick [value]="metric()" (change)="metric.set($any(pick.value))">
+        @for(k of trends;track k){
+        <option [value]="k">{{titles[k]}}</option>
+        }
+      </select>
+    </div>
+    <dock-chart
+      [labels]="labels()"
+      [lines]="lines()"
+      [percent]="pct.includes(metric())"
+      [selected]="selected()"
+      [selectable]="true"
+      (picked)="selected.set($event)"
+    />
+    @if(focus();as day){
+    <div class="detail">
+      <b>{{day.date}}</b>@for(k of trends;track k){<span
+        >{{titles[k]}} <b>{{fmt(value(day,k),k)}}</b></span
+      >}
+    </div>
+    }
+    <small
+      >点击趋势点查看当天指标。缺失和异常负值处留空。<a routerLink="/pipeline"
+        >数据核对 · {{issues().length}} 条提示</a
+      ></small
+    >
+  </section>
+  }@else if(!busy()){
+  <section class="panel">暂无账号日报。<a routerLink="/pipeline">导入抖音真实数据</a></section>
+  }
+  <section class="panel">
+    <div class="row">
+      <h2>作品累计播放排行</h2>
+      <a routerLink="/explore">分析全部 {{data().items.length}} 条作品 →</a>
+    </div>
+    <p class="muted">独立于日报日期范围 · 点击作品加入对比</p>
+    @for(w of ranking();track w.name){<button class="rank" (click)="showWork(w)">
+      <span>{{w.name}} · {{w.type}}</span
+      ><span class="track"><i [style.width.%]="width(w,'views',ranking())"></i></span
+      ><b>{{fmt(value(w,'views'),'views')}}</b></button
+    >}
+  </section>
+  }
+</div>
+<dialog #panel aria-label="预警中心" class="creator-alerts">
+  <div class="row">
+    <h2>预警中心</h2>
+    <button class="secondary-button" (click)="panel.close()">关闭</button>
+  </div>
+  <p class="muted">全部已导入日期与作品 · 点击查看相关数据</p>
+  @for(a of alerts();track $index){<button class="note" (click)="follow(a)">
+    <b>{{a.title}}</b><br />{{a.detail}}</button
+  >}@empty{
+  <p>暂无符合规则的预警</p>
+  }
+  <a routerLink="/rules" (click)="panel.close()">查看判断规则 →</a>
+</dialog>

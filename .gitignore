@@ -11,3 +11,5 @@ coverage/
 *.log
 **/.angular/
 **/dist-vue/
+
+*.xlsx

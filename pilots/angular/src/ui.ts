@@ -1,5 +1,6 @@
 import { Component, input, output, computed } from '@angular/core';
 const paths: Record<string, string> = {
+  bell: 'M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M10 21h4',
   moon: 'M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z',
   sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
   user: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M5 21a7 6 0 0 1 14 0',

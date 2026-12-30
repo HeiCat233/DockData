@@ -75,6 +75,9 @@ export class Api {
     await this.request('auth/logout', undefined, {}, 'POST');
     this.user.set(null);
   }
+  creator<T>(files?:string[]) {
+    return files ? this.request<T>('creator/import',{files}) : this.request<T>('creator');
+  }
   overview(params: Record<string, string>) {
     return this.request<ReportOverview>('report/overview', undefined, params);
   }
