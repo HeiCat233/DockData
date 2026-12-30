@@ -1,10 +1,20 @@
-# 部署状态（阿里云 ECS）
+# DockData 部署状态
+
+## 2026-12-30 · 当前运行版本
+- 在线入口：http://8.148.238.219:3000/report 。服务器内部健康检查通过，外部直连可用性以演示网络为准。
+- 当前版本：dockdata:gov-8593252945；上一版本：dockdata:3331e61。当前发布使用本地构建产物，不等同于本次仅更新文档的 Git 快照。
+- 数据库只读核对：reviewer（评审）、analyst（分析员）均存在。服务器密码独立配置，界面自动填充的是本地默认值，不是线上凭据。不要将真实密码或环境文件放入仓库。
+- 切换前后核验：11 张业务表内容一致，事件 21,984 条、日聚合 990 条、规则版本 1 条。已保存切换前快照。健康接口、页面与资源校验通过，其他四个容器启动时间未变。
+- 回退目标为 3331e61；回退应用时保留原数据卷。下列旧记录仅用于历史对照，不应按旧版本的回滚指令操作。
+
+---
+## 2026-12-29 · 历史部署记录
 
 > 记录时间：2026-12-29（北京时间）
 > 服务器：阿里云 ECS `i-7xv4h5p7wvjx4i6qlewy`，公网 IP `8.148.238.219`，地域 `cn-hangzhou`
 > 访问地址：**http://8.148.238.219:3000/report**
 
-## 1. 当前部署
+### 1. 当时部署
 
 | 项 | 值 |
 |---|---|
@@ -38,7 +48,7 @@
 
 部署检查发现 `/api/rules/draft|impact|publish` 未加 `@Roles('analyst')`，reviewer 用合法参数可能写入。已在 `apps/api/src/modules/governance/governance.module.ts` 补上 `@Roles('analyst')`，提交 `3331e61`，重新构建镜像并部署。修复后 reviewer 三个写接口均 403。
 
-## 4. 回滚
+### 4. 当时的回滚记录（已过期）
 
 - 上一版 release：`/opt/dockdata/releases/0f7eaa0`，镜像 `dockdata:0f7eaa0`
 - 回滚：`cd /opt/dockdata/releases/0f7eaa0 && docker compose -p dockdata -f compose.deploy.yml up -d --no-build`，并把 `/opt/dockdata/current` 指回 `0f7eaa0`

@@ -3,8 +3,7 @@
 ## 1. 总体
 
 ```text
-Vue 3 (apps/web)
-   │  api/client.ts: VITE_API_MODE=mock -> src/mocks；real -> fetch('/api')
+Angular 22 (apps/web) → HttpClient /api
    ▼
 NestJS + Fastify (apps/api)
    ├─ auth            登录/session/角色
@@ -100,25 +99,14 @@ reconciliation 比较 events 与 daily_aggregates；run 存 reconciliation_runs
 - `reconciliation_runs(id, status, summary_json, created_at)`
 - `jobs(id, type, status, progress, steps_json, result_json, error, ...)`
 
-## 6. Mock / Real 双模式
+## 6. 客户端与服务端
 
-`apps/web/src/api/client.ts`：
-
-```ts
-const mode = import.meta.env.VITE_API_MODE || 'mock';
-if (mode === 'mock') return (await import('../mocks')).mockRequest(...);
-return fetch(`${import.meta.env.VITE_API_BASE_URL || '/api'}${path}`, { credentials: 'include', ... });
-```
-
-- `.env.development`: `VITE_API_MODE=mock`；`.env.production`: `VITE_API_MODE=real`。
-- mock 只有展示夹具和预设场景，**不复制后端业务规则**；真实计算只在 `pipeline/analytics`。
-- 生产构建后 `apps/web/dist` 由 API 同源托管（`@fastify/static` + `/*` SPA fallback）。
-- 真实模式只需 `npm run build && npm start`，页面代码不需要改；切换清单见 README 与计划。
+开发服务器将 /api 转发到 3000。构建后由 Nest 同源托管 apps/web/dist。前端 Api 与 AnalysisService 通过 HttpClient 请求真实服务，演示数据来自后端。
 
 ## 7. 认证与安全
 
 - 密码：Node `scryptSync` + salt；不返回密码；登录设置 `sid` HttpOnly cookie，7 天；退出删除 session。
-- 角色：`reviewer` 只读、`analyst` 可写；全局 `AuthGuard` + `@Roles('analyst')`。
+- 角色：`reviewer` 只读、`analyst` 可写；治理列表、详情和版本历史可公开读取；草稿、预览、发布及重算均由全局 `AuthGuard` + `@Roles('analyst')`。
 - API 统一响应 `{ data }`；错误 `{ error: { code, message } }`；HTTP 状态码语义。
 - 不引入外部数据库密码；`.env` 不入库。
 - 无任意 SQL/表达式：指标是白名单 key，规则是结构化 config。
@@ -128,10 +116,10 @@ return fetch(`${import.meta.env.VITE_API_BASE_URL || '/api'}${path}`, { credenti
 - **NestJS + Fastify**：控制器是类、模块化、依赖注入；Fastify 启动轻。
 - **node:sqlite**：Node 22.5+ 内置；无需原生模块安装（`better-sqlite3` 的替代）。Node 24 当前环境验证。
 - **不用 Vben**：Vben monorepo + Element Plus + VxeTable 首屏重、移动端差；课程需要自建设计语言。
-- **不用 Java/Python**：按课程要求采用 Node/TypeScript 全栈。
-- **不做服务器部署**：当前只交付 Dockerfile 和阿里云文档，不执行。
+- **后端选型**：为共享契约采用 Node/TypeScript 全栈。
+- **部署**：用户反馈已完成，本轮仅本地联调。
 - **移动端是响应式 Web**：不做 APP/小程序/PWA 安装包。
 
 ## 9. Tailwind CSS 渐进接入
 
-Vite 加载 @tailwindcss/vite；main.css 只导入 theme.css 和 utilities.css，并设置 tw 前缀。禁用 Preflight，原设计变量、断点和选择器保持不变。98 处布局属性使用 @apply，在原位置编译为等价声明。浏览器功能未改写。来源：https://tailwindcss.com/docs/installation/using-vite 与 https://tailwindcss.com/docs/preflight 。
+Angular 通过 styles.css 复用共享样式。PostCSS 加载 @tailwindcss/postcss；main.css 只导入 theme.css 和 utilities.css，并设置 tw 前缀。禁用 Preflight，原设计变量、断点和选择器保持不变。98 处布局属性使用 @apply，在原位置编译为等价声明。实现见 apps/web/.postcssrc.json 与 src/styles/main.css。

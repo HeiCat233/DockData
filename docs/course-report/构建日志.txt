@@ -1,6 +1,5 @@
-
 > dock-data-center-web@1.0.0 build
-> npm run build -w @dock/contracts && npm run build -w @dock/api && npm run build -w @dock/web
+> npm run build -w @dock/contracts && npm run build -w @dock/api && npm --prefix apps/web run build
 
 
 > @dock/contracts@1.0.0 build
@@ -11,24 +10,25 @@
 > tsc -p tsconfig.json
 
 
-> @dock/web@1.0.0 build
-> vite build --mode production
+> dock-web@1.0.0 build
+> ng build
 
-vite v6.4.6 building for production...
-transforming...
-✓ 58 modules transformed.
-rendering chunks...
-computing gzip size...
-dist/index.html                                                           1.56 kB │ gzip:  0.79 kB
-dist/assets/index-Da3Azdri.css                                           28.72 kB │ gzip:  6.75 kB
-dist/assets/StatusPill.vue_vue_type_script_setup_true_lang-DP3Y-0va.js    0.25 kB │ gzip:  0.21 kB
-dist/assets/ErrorState.vue_vue_type_script_setup_true_lang-BORj9nLC.js    1.86 kB │ gzip:  1.11 kB
-dist/assets/index-BeDwBlX-.js                                             1.94 kB │ gzip:  0.79 kB
-dist/assets/LineChart.vue_vue_type_script_setup_true_lang--mX7eb46.js     5.49 kB │ gzip:  2.51 kB
-dist/assets/RulesPage-dEogkiFb.js                                         7.11 kB │ gzip:  2.77 kB
-dist/assets/ExplorePage-BAAgQQJ5.js                                       9.52 kB │ gzip:  3.68 kB
-dist/assets/PipelinePage-DJtbVIHJ.js                                     11.35 kB │ gzip:  4.33 kB
-dist/assets/index-B5J-xoRA.js                                            11.41 kB │ gzip:  5.25 kB
-dist/assets/ReportPage-DfYHIBUP.js                                       12.89 kB │ gzip:  5.12 kB
-dist/assets/vue-0M3FQ0bz.js                                             100.93 kB │ gzip: 39.27 kB
-✓ built in 1.48s
+> Building...
+√ Building...
+Initial chunk files | Names         |  Raw size | Estimated transfer size
+main.js             | main          | 281.14 kB |                76.70 kB
+styles.css          | styles        |  32.75 kB |                 6.75 kB
+
+                    | Initial total | 313.89 kB |                83.45 kB
+
+Lazy chunk files    | Names         |  Raw size | Estimated transfer size
+chunk-DRBGfgUZ.js   | explore       |  21.38 kB |                 6.37 kB
+chunk-DvGynF2I.js   | report        |  15.40 kB |                 4.82 kB
+chunk-D3qnzNx1.js   | pipeline      |  15.18 kB |                 4.66 kB
+chunk-2QoY-0HZ.js   | rules         |   8.70 kB |                 2.75 kB
+chunk-BayCfDJL.js   | -             |   8.56 kB |                 3.01 kB
+chunk-Dqqz07mH.js   | -             |   2.04 kB |               681 bytes
+
+Application bundle generation complete. [4.408 seconds] - 2026-12-30T01:04:47.615Z
+
+Output location: <repo>\apps\web\dist

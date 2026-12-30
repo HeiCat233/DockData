@@ -1,49 +1,18 @@
-# 课程项目提交信息（模板）
+# 课程平台案例｜Dock Data 视频指标观测台
+**本地待提交材料，未确认平台状态。** 拟提交人：王子涵（20241120023）。代码基线 0f7eaa0 加本地 T07 修订；仓库 HeiCat233/DockData。真实成员、贡献比例、账号对应和来源许可由本人核实。
 
-## 项目
+[在线演示](http://8.148.238.219:3000/report) · [源码仓库](https://github.com/HeiCat233/DockData) · [部署记录](deployment-status.md)
 
-- 项目名称：Dock Data · 视频指标观测台（课程版）
-- 一句话：视频指标数据中台的课程版——固定种子事件、7 个指标、交互报告、链路实验与对账。
-- 技术栈：Node.js 24 + TypeScript + NestJS + Fastify + SQLite（内置 `node:sqlite`） + Angular 22（Vue 3 备用版）
-- 仓库：https://github.com/HeiCat233/DockData
-- 在线地址：http://8.148.238.219:3000/report
-- 演示账号：`reviewer`（只读）/ `analyst`（可写）；服务器密码由 `.env` 设置，提交时私发老师，不在仓库公开
+## 项目描述
+面向视频运营分析，把“发现完播率下降”拆成读报告、按天下钻、比较视频、核查事件和验证口径五步。Angular 22 提供主界面，Tailwind 负责部分布局，NestJS 与 Fastify 提供真实 HTTP 接口，SQLite 保存演示事件和版本聚合。唯一客户端在 apps/web。治理权限按角色回归。数据为固定种子生成，不含真实平台流量。
 
-## 成员
+## 平台材料顺序
+1. 需求及计划：[功能基线](../.ai/requirements.md)、[任务台账](../.ai/plan.md)。
+2. 技术设计：[决策记录](../.ai/adr.md)、[架构](architecture.md)、[接口](api.md)、[来源](migration-map.md)。
+3. AI 开发：[规范](../AGENTS.md)、[协作分析](../.ai/collaboration.md)、[版本复盘](../.ai/history.md)、[交流索引](../.ai/dialogues/README.md)。
+4. 验证：[追踪矩阵](../.ai/trace.md)、[运行记录](../.ai/verification.md)、[遗留问题](../.ai/issues.md)。
+5. 汇报：[演示脚本](demo-script.md)、[Word 归档](course-report/20241120023王子涵_Web技术及应用开发课程报告.docx)。
 
-| 姓名 | 角色 | 负责 |
-|---|---|---|
-| <待填> | <待填> | <待填> |
-| <待填> | <待填> | <待填> |
+原始开发对话丢失。本次补写的问答是学习材料，不作为同期证据。可核实的是五次提交、测试代码、本轮运行结果和本轮实际交流节选。若平台要求同期原始记录，需向教师说明缺失并确认替代材料。纪要不等于完整实践细则。
 
-## 课程要求对应
-
-| 要求 | 本项目 |
-|---|---|
-| 完整前后端 | `apps/api` + `apps/web` |
-| 数据库 | SQLite，迁移/种子/索引/事务 |
-| 轻量后端 | 单 NestJS 进程，无 MySQL/Redis/Kafka |
-| 模块化/控制器 | identity/catalog/governance/pipeline/analytics/reconciliation/reporting/ops；Nest 控制器类 |
-| 交互报告 | `/report` 筛选/对比/下钻/诊断/分享链接/CSV |
-| 首屏性能 | 首屏约 55KB gzip、LCP 177ms（本地）、无外部字体/图片/大库 |
-| 移动端 | 响应式 Web（不是 APP）；底部导航/卡片；360px 无横向滚动 |
-| 无障碍 | Lighthouse Accessibility 100；键盘、对比度、reduced-motion |
-| 调研 | `docs/research/2026-web-design-trends.md`、`docs/research/video-analytics-ui.md` |
-| 可用性 | `docs/design/usability-audit.md` |
-| AI 交互趋势 | `/report` 诊断任务步骤/证据（规则实现，不依赖外部 Key） |
-| 迁移验收 | `docs/migration-map.md`；7 个指标公式/幂等/对账测试 |
-| 访问 | `docs/deployment-aliyun.md`（当前未执行） |
-
-## 提交清单
-
-- [ ] 老师可访问仓库 / 协作者
-- [ ] 在线地址（如已部署）
-- [ ] 评审账号可用
-- [ ] README 能 5 分钟跑起来
-- [ ] 演示脚本 `docs/demo-script.md`
-- [ ] 调研报告、设计系统、可用性、架构、迁移、性能、部署文档
-- [ ] 没有 `.env`、SQLite 文件、原项目生产口令
-
-## 2026-12-28 更新
-
-已接入Tailwind CSS 4.3.5（不启用Preflight），保留既有主题和断点。正式Word报告、14项测试结果及提交前待填项见course-report目录；不生成PDF。
+提交前检查平台是否包含隐藏目录 .ai、附件路径与回读权限，确认不含环境文件、数据库、私人聊天和口令。报告用于归档，不替代平台案例。

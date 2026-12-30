@@ -85,3 +85,7 @@ Trace：`{ traceId, eventId, status: accepted|duplicate|rejected|failed, steps[]
 ```json
 { "error": { "code": "INVALID_RULE_CONFIG", "message": "完播阈值需在 50–100 之间" } }
 ```
+
+## 治理接口权限验收
+GET 规则列表、详情和历史公开，正常返回 200。POST 草稿、影响预览、发布和链路重算统一要求 analyst。没有登录返回 401 / UNAUTHORIZED，已登录但角色不符返回 403 / FORBIDDEN。合法分析员请求成功返回 201。预览只提供估算，不发布版本。
+见[治理权限回归](../apps/api/test/governance-access.spec.ts)，使用真实应用模块、全局守卫、隔离的 SQLite 与 Fastify 请求注入。

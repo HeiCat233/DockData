@@ -10,8 +10,8 @@
 | Kafka 生产/消费、维度升级 | `pipeline_traces` + 同步 `processEvent` + `replay` |
 | MyBatis-Plus + 动态数据源 + SQL 文本 | `node:sqlite` 预编译 SQL + repository 风格查询 |
 | Sa-Token + `admin/admin` + 响应返回密码 | `sessions` + scrypt 哈希 + `HttpOnly` cookie + 角色 |
-| Vben Admin 5.5.6 + Element Plus + VxeTable | Vue 3 + Vite 自研轻量组件 + 自研 SVG 图表 |
-| Vben 多语言、mock 开关（原项目 `VITE_NITRO_MOCK=false`） | `VITE_API_MODE=mock/real` 请求层切换 |
+| Vben Admin 5.5.6 + Element Plus + VxeTable | Angular 22 独立组件与 SVG 图表 |
+| Vben 多语言、mock 开关（原项目 `VITE_NITRO_MOCK=false`） | HttpClient 调用同源 API |
 
 ## 2. 模块映射
 
@@ -74,5 +74,5 @@
 
 - 原项目展示的数据是**后端随机生成**（`VideoReactService.createVideoReactData()`），不是采集来的真实数据，也不是前端 mock；
 - 新课程版是**固定种子 42** 的 90 天合成数据；seed 在 `apps/api/src/shared/seed.ts`；
-- 新课程版前端默认 mock 是 `apps/web/src/mocks` 的显示夹具，**只有 mock 模式**才用；`real` 模式走 API + SQLite；
-- 两者字段由 `packages/contracts` 统一，避免 mock/real 漂移。
+- 当前前端只调用真实 API，演示数据来自 SQLite；
+- 请求和响应类型由 packages/contracts 统一。

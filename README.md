@@ -1,14 +1,13 @@
 # Dock Data · 视频指标观测台（课程版）
 
-默认前端使用 **Angular 22 + TypeScript**，通过 Angular Router、Signals 和 HttpClient 实现指标报告、指标分析、链路实验室与口径治理。后端使用 NestJS、Fastify 和 SQLite。仓库同时保留 Vue 3 备用版，两版共享接口、指标定义与样式。
+默认前端使用 **Angular 22 + TypeScript**，通过 Angular Router、Signals 和 HttpClient 实现指标报告、指标分析、链路实验室与口径治理。后端使用 NestJS、Fastify 和 SQLite。前端统一位于 apps/web，使用共享指标契约。
 
 ## 在线演示
 
-- 地址：**http://8.148.238.219:3000/report**
-- 服务器：阿里云 ECS `i-7xv4h5p7wvjx4i6qlewy`（`cn-hangzhou`），公网 IP `8.148.238.219`
-- 部署：独立目录 `/opt/dockdata`、独立数据卷 `dockdata_data`、端口 `3000`；不影响现有 80 端口 Nginx 和 SealDice/NapCat
-- 账号：`reviewer`（只读）/ `analyst`（可写）；服务器密码由 `.env` 设置，不写入仓库
-- 状态与验证记录见 [docs/deployment-status.md](docs/deployment-status.md)
+- [打开视频指标观测台](http://8.148.238.219:3000/report) · [部署与验证记录](docs/deployment-status.md)
+- 服务器账号：reviewer（只读）、analyst（分析员）。线上使用独立密码，登录框预填值只适用于默认本地演示库。
+
+> **版本说明**：下文单前端结构与测试数字对应 T07 本地交付及部署产物。本次只提交文档。若检出仍包含 pilots/angular 的源码，Angular 入口为 pilots/angular，apps/web 为 Vue 备用端；根目录使用 npm ci、npm run build、npm start。该快照未包含 T07 新测试与 npm run typecheck 脚本，不能按其直接复现 31 项结果。
 
 ## 对比、联动与预警
 
@@ -27,21 +26,19 @@ npm run build
 npm start
 ```
 
-打开 [Angular 首页](http://127.0.0.1:3000/report)。根目录安装脚本会按独立锁文件安装 Angular 依赖。构建先生成共享契约和后端，再把 Angular 静态文件写入 `apps/web/dist`，由同一进程提供页面和 API。若安装时禁用脚本，需要在构建前手动执行 `npm --prefix pilots/angular ci`。
+打开 [Angular 首页](http://127.0.0.1:3000/report)。根目录安装脚本会按独立锁文件安装 Angular 依赖。构建先生成共享契约和后端，再把 Angular 静态文件写入 `apps/web/dist`，由同一进程提供页面和 API。若安装时禁用脚本，需要在构建前手动执行 `npm --prefix apps/web ci`。
 
-第一次进入 `/report` 即可看到报告；默认只读。点右上角“登录”：
+本地演示库第一次进入 `/report` 即可看到报告；默认只读。点右上角“登录”：
 
 | 账号 | 密码 | 角色 |
 |---|---|---|
 | reviewer | reviewer123 | 只读 |
 | analyst | analyst123 | 可写：提交事件、重放、对账、规则发布 |
 
-### 开发与 Vue 备用入口
+### 前端开发
 
 - 热更新开发时，停止占用 3000 的服务，再运行 `npm run dev`，访问 [Angular 开发页](http://127.0.0.1:4200/report)。若已有后端运行，只需另开终端执行 `npm run dev:web`。
-- 如需对照，保留 3000 端口的后端，在另一个终端执行 `npm run dev:vue`，打开 [Vue 备用页](http://127.0.0.1:5173/report)。两版开发服务器都将 /api 转发到 3000。自定义 VITE_API_MODE 时请使用 real。
-- 只看模拟数据时运行 `npm run dev:mock`，与 Vue 真实模式共用 5173 端口，二选一。此时不要设置 VITE_API_MODE=real。
-- 详细说明见 [Angular 前端说明与测试](pilots/angular/README.md)。较早的课程文档和截图记录 Vue 版，当前启动方式以本页为准。
+- [Angular 前端说明与测试](apps/web/README.md)。治理列表、详情和历史公开；草稿、预览、发布及重算仅 analyst 可执行。
 
 ### 数据库与重置
 
@@ -80,15 +77,9 @@ apps/api                       NestJS + Fastify + node:sqlite
   src/modules/reconciliation   reconciliation summary / runs
   src/modules/reporting        report overview / diagnosis
   src/modules/ops              health / reset
-pilots/angular                 Angular 22 默认前端
-  src                          四页组件、图表、预警、路由与服务
-  test                         跨版本对照和业务流程测试
-apps/web                       Vue 3 + Vite 备用前端，共享样式与工具
-  src/api                      request client + typed api
-  src/mocks                    mock adapter (only dev mock mode)
-  src/pages                    report / explore / pipeline / rules
-  src/components               LineChart / KpiCard / StatusPill / LoginModal
-  src/composables              useAuth
+apps/web                       Angular 22 唯一前端
+  src                          页面、路由、样式、工具与服务
+  test/full.cjs                浏览器业务流程回归
 packages/contracts             shared types + default seed constants
 docs/                          research / design / architecture / deployment / demo
 data/                          SQLite runtime file
@@ -98,7 +89,7 @@ data/                          SQLite runtime file
 
 - **后端按业务域分模块**：控制器是类，公开方法通过 Nest 装饰器映射 URL；控制器不写 SQL、不写业务计算。
 - 跨模块通过 service/port；`analytics` 读 `pipeline` 聚合，不直接改聚合；`governance` 管规则版本，`pipeline` 读当前规则。
-- Angular 通过 `src/api.ts` 和 `src/analysis.service.ts` 调用真实 API，组件通过依赖注入获取服务。Vue 备用版通过 `apps/web/src/api/client.ts` 切换真实接口与模拟数据。
+- Angular 通过 `src/api.ts` 和 `src/analysis.service.ts` 调用真实 API，组件通过依赖注入获取服务。
 - `packages/contracts` 定义请求/响应类型、默认分类/视频、7 个指标定义和默认规则配置。
 
 ## 5. 常用脚本
@@ -107,13 +98,11 @@ data/                          SQLite runtime file
 npm run dev            # 后端 + Angular 开发服务器
 npm run dev:api        # 仅后端
 npm run dev:web        # Angular 开发服务器
-npm run dev:vue        # Vue 备用入口，连接真实接口
-npm run dev:mock       # Vue 模拟模式
 npm run build          # contracts -> api -> Angular
-npm run build:vue      # Vue 独立输出到 apps/web/dist-vue
 npm start              # 启动构建后的 API + 静态前端
-npm test               # 后端 Jest + Vue Vitest
-npm run test:angular   # 需已构建并安装可选测试依赖，见 Angular 说明
+npm test               # 后端 Jest + 工具与样式 Vitest
+npm run typecheck      # Angular 模板与类型
+npm run test:angular   # 需已构建且本机有 Chrome，见 Angular 说明
 npm run seed -w @dock/api   # 显式 seed（首次启动会自动 seed）
 ```
 
@@ -127,14 +116,14 @@ npm run seed -w @dock/api   # 显式 seed（首次启动会自动 seed）
 - 旧→新映射：[docs/migration-map.md](docs/migration-map.md)
 - API 说明：[docs/api.md](docs/api.md)
 - 性能记录：[docs/performance.md](docs/performance.md)
-- 阿里云部署方案（当前只留方案，不执行）：[docs/deployment-aliyun.md](docs/deployment-aliyun.md)
+- 阿里云部署方案（运行参考）：[docs/deployment-aliyun.md](docs/deployment-aliyun.md)
 - 演示脚本：[docs/demo-script.md](docs/demo-script.md)
 - 提交模板：[docs/submission.md](docs/submission.md)
 
 ## 7. 部署
 
 - 本地可运行：`npm run build` + `npm start`（默认 3000 端口）。
-- 阿里云 ECS 的部署步骤写在 [docs/deployment-aliyun.md](docs/deployment-aliyun.md)；**当前未执行部署**，仅交付 Dockerfile 与文档。
+- 阿里云 ECS 的部署步骤写在 [docs/deployment-aliyun.md](docs/deployment-aliyun.md)；当前部署情况见 [部署记录](docs/deployment-status.md)。
 - Docker：
 
 ```bash
@@ -151,5 +140,10 @@ docker run -d --name dock-data-center-web -p 3000:3000 \
 
 ## 9. 现代 CSS 框架
 
-已接入 Tailwind CSS 4 和 @tailwindcss/vite。main.css 按需导入带 tw 前缀的 theme/utilities，不启用 Preflight；98 处布局声明通过 @apply 生成，保持原选择器、主题、断点与功能。新增迁移回归测试覆盖样式源文件逆变换一致性；编译布局对照结果见 docs/course-report。
+已接入 Tailwind CSS 4 和 @tailwindcss/postcss。main.css 按需导入带 tw 前缀的 theme/utilities，不启用 Preflight；98 处布局声明通过 @apply 生成，保持原选择器、主题、断点与功能。新增迁移回归测试覆盖样式源文件逆变换一致性；编译布局对照结果见 docs/course-report。
 课程 Word 报告及修订记录见 docs/course-report，只交付 Word，不生成 PDF。
+
+
+## AI 工程与课程材料
+
+[工作区](.ai/README.md) · [项目规范](AGENTS.md) · [案例目录](docs/submission.md) · [对话材料（实际节选与复盘分列）](.ai/dialogues/README.md)

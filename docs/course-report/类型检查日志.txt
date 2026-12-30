@@ -1,4 +1,8 @@
 
-> @dock/web@1.0.0 typecheck
-> vue-tsc --noEmit
+> dock-data-center-web@1.0.0 typecheck
+> npm --prefix apps/web run typecheck
+
+
+> dock-web@1.0.0 typecheck
+> ngc -p tsconfig.json --noEmit
 

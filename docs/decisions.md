@@ -1,8 +1,10 @@
+> 初版决策摘要，Vue 和部署状态仅代表当时方案。当前默认 Angular，详见[当前决策](../.ai/adr.md)。
+
 # 关键决策记录（ADR 摘要）
 
 | 决策 | 选择 | 原因 | 备选 |
 |---|---|---|---|
-| 课程版技术栈 | Node.js/TypeScript + NestJS + Fastify + SQLite + Vue 3/Vite | 课程要求不用 Java/Python；NestJS 模块/控制器类符合要求；单进程易部署 | 保留 Spring Boot（被要求排除）；Fastify 裸写（模块/控制器需自己搭） |
+| 课程版技术栈 | Node.js/TypeScript + NestJS + Fastify + SQLite + Vue 3/Vite | 选择与课程 Web 评分项匹配的 TypeScript；NestJS 模块/控制器类符合要求；单进程易部署 | 保留 Spring Boot（未选用）；Fastify 裸写（模块/控制器需自己搭） |
 | 数据库 | `node:sqlite` 内置 SQLite | Node 24 直接可用，无原生模块安装；有事务/索引/迁移 | `better-sqlite3`、Prisma、MySQL |
 | 前端 | 不沿用 Vben，重写轻量 Vue | Vben monorepo + Element Plus + VxeTable 首屏重、移动端差；需自建设计语言 | 继续 Vben（时间省但性能和风格不达标） |
 | Mock 方式 | 请求层 `apiClient` 切换，不用 MSW | 无 service worker/缓存问题；切换点单一；生产构建 tree-shake 掉 mock | MSW、前端硬编码数据 |
@@ -17,6 +19,6 @@
 
 ## 关于“原项目代码复用”
 
-- 用户说明仅个人本地学习、不公开发布；本课程版复用**业务概念/7 个指标口径/分类视频种子/责任链思想**，后端 Java 逻辑按 TypeScript 重写（技术栈要求不用 Java，不能直接运行 Spring 代码）。
+- 用户说明仅个人本地学习、不公开发布；本课程版复用**业务概念/7 个指标口径/分类视频种子/责任链思想**，后端 Java 逻辑按 TypeScript 重写（便于共享契约）。
 - 原项目 `application-pro.yml` 的生产地址和口令**没有复用**，`.env` 不入库。
 - 若后续公开仓库，请按原项目 README 的版权声明先确认授权。

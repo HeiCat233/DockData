@@ -1,0 +1,10 @@
+
+> dock-data-center-web@1.0.0 test:angular
+> node apps/web/test/full.cjs
+
+Report, drilldown and alerts passed
+Angular comparison, CSV shape and reset passed
+Guest and reviewer governance controls are read-only
+Read-only, login, manual event, failure, replay and reconciliation passed
+Draft, impact, publish and recalculate passed
+All checks passed
